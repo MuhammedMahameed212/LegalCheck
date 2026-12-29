@@ -375,6 +375,18 @@ function runChecks(names) {
       const n = [...document.querySelectorAll('[onchange], [oninput]')].filter(el =>
         visible(el) && CONTEXT_CHANGE.test(`${el.getAttribute('onchange')} ${el.getAttribute('oninput')}`)).length;
       return { pass: n === 0, detail: n ? `נמצאו ${n} שדות שגורמים לשינוי אוטומטי כשמשנים ערך` : 'לא נמצא שינוי אוטומטי בעת קלט' };
+    },
+    duplicateIds(){
+      const count = {};
+      for (const el of document.querySelectorAll('[id]')) {
+        // המפתח עם # כדי שמזהים כמו constructor לא יתנגשו
+        if (el.id && visible(el)) count['#' + el.id] = (count['#' + el.id] || 0) + 1;
+      }
+      const dups = Object.keys(count).filter(k => count[k] > 1);
+      return {
+        pass: dups.length === 0,
+        detail: dups.length ? `נמצאו ${dups.length} מזהים כפולים: ${dups.slice(0, 3).join(', ')}` : 'כל המזהים ייחודיים'
+      };
     }
   }
   const out = {};
