@@ -56,6 +56,52 @@ function runChecks(names) {
   // וידאו מושתק בלי פקדים הוא בדרך כלל רקע בלי פס קול
   const videos = () => [...document.querySelectorAll('video')].filter(v => visible(v) && !(v.muted && !v.controls));
   const hasTrack = (v, kinds) => [...v.textTracks].some(t => kinds.includes(t.kind));
+  // המרת צבע מחושב ל-[r, g, b, a]. פורמטים חדשים (oklch וכו') מומרים דרך canvas
+  let ctx;
+  const rgba = color => {
+    if (/^rgba?\(/.test(color)) {
+      const [r, g, b, a = 1] = color.match(/[\d.]+/g).map(Number);
+      return [r, g, b, a];
+    }
+    ctx = ctx || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  // צבע שקוף חלקית מעל רקע אטום
+  const blend = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  // רקע אפקטיבי לפי האבות. null אם יש תמונת רקע או שקיפות, כי אי אפשר לחשב
+  const background = el => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.backgroundImage !== 'none' || cs.opacity < 1) return null;
+      const c = rgba(cs.backgroundColor);
+      layers.push(c);
+      if (c[3] === 1) break;
+    }
+    return layers.reduceRight((under, c) => blend(c, under), [255, 255, 255, 1]);
+  };
+  // יחס ניגודיות לפי נוסחת WCAG
+  const luminance = c => {
+    const [r, g, b] = c.slice(0, 3).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrastRatio = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  // כל צמתי הטקסט שמוצגים בעמוד
+  const textNodes = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) {
+      const t = walker.currentNode, el = t.parentElement;
+      if (t.data.trim() && el && !el.closest('script, style, noscript, svg') && visible(el)) nodes.push(t);
+    }
+    return nodes;
+  };
   const checks = {
     imgAlt() {
       const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
@@ -181,6 +227,26 @@ function runChecks(names) {
       const n = [...document.querySelectorAll('audio[autoplay], video[autoplay]')].filter(m =>
         !m.muted && !m.controls && !(m.duration <= 3 && !m.loop)).length;
       return { pass: n === 0, detail: n ? `נמצאו ${n} נגנים שמתנגנים אוטומטית בלי פקדי עצירה` : 'אין סאונד אוטומטי בלי פקדים' };
+    },
+    contrast(){
+      const els = new Set(textNodes().map(t => t.parentElement));
+      let n = 0, min = 21;
+      for (const el of els) {
+        const box = el.getBoundingClientRect();
+        // מדלגים על טקסט לקוראי מסך בלבד, טקסט שקוף לגמרי ופקדים מושבתים
+        if (box.width <= 1 || box.height <= 1 || el.closest(':disabled, [aria-disabled="true"]') ||
+            !el.checkVisibility({ checkOpacity: true })) continue;
+        const bg = background(el);
+        if (!bg) continue;
+        const cs = getComputedStyle(el), size = parseFloat(cs.fontSize);
+        const large = size >= 24 || (size >= 18.66 && cs.fontWeight >= 700);   // 18pt, או 14pt מודגש
+        const ratio = contrastRatio(blend(rgba(cs.color), bg), bg);
+        if (ratio < (large ? 3 : 4.5)) { n++; min = Math.min(min, ratio); }
+      }
+      return {
+        pass: n === 0,
+        detail: n ? `נמצאו ${n} רכיבי טקסט בניגודיות נמוכה (הנמוכה ביותר ${(Math.floor(min * 100) / 100)}:1)` : 'הניגודיות תקינה בטקסטים שנבדקו'
+      };
     }
   }
   const out = {};
