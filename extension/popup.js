@@ -311,6 +311,41 @@ function runChecks(names) {
         pass: search || sitemap,
         detail: search ? 'נמצא חיפוש באתר' : sitemap ? 'נמצא קישור למפת אתר' : 'לא נמצאו חיפוש או מפת אתר'
       };
+    },
+    emptyHeadings(){
+      const n = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(h => visible(h) && !accName(h)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} כותרות ריקות` : 'אין כותרות ריקות' };
+    },
+    focusVisible(){
+      const removes = [], adds = [];   // סלקטורים שמבטלים קו מתאר, וסלקטורים שנותנים סימון פוקוס
+      const collect = list => {
+        for (const rule of list) {
+          if (rule.media && !matchMedia(rule.media.mediaText).matches) continue;
+          if (rule.selectorText) {
+            const s = rule.style, focus = rule.selectorText.includes(':focus');
+            const none = s.outlineStyle === 'none' || parseFloat(s.outlineWidth) === 0;
+            const shown = (s.outlineStyle && !none) ||
+              /(^|;)\s*(box-shadow|border|background|text-decoration)[\w-]*:\s*(?!none|0|initial)/.test(s.cssText);
+            for (const sel of rule.selectorText.split(',')) {
+              if (none && !shown && !sel.includes(':not(:focus-visible)')) removes.push(sel);
+              if (focus && shown && sel.includes(':focus')) adds.push(sel);
+            }
+          } else if (rule.cssRules) collect(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { collect(sheet.cssRules); } catch (e) { /* קובץ עיצוב מאתר אחר, הדפדפן חוסם קריאה */ }
+      }
+      // בודקים אם הסלקטור יחול על האלמנט כשיהיה בפוקוס
+      const applies = (el, sel) => {
+        const base = sel.replace(/::[\w-]+/g, '').replace(/:focus(-visible|-within)?/g, '').trim().replace(/^$|([>+~\s])$/, '$1*');
+        try { return sel.includes(':focus-within') ? !!el.closest(base) : el.matches(base); } catch (e) { return false; }
+      };
+      const n = [...document.querySelectorAll(FOCUSABLE)].filter(el =>
+        visible(el) && !el.disabled && el.tabIndex >= 0 &&
+        (el.style.outlineStyle === 'none' || removes.some(s => applies(el, s))) &&
+        !adds.some(s => applies(el, s))).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים בלי סימון פוקוס` : 'לא נמצא ביטול של סימון הפוקוס' };
     }
   }
   const out = {};
