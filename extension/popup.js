@@ -102,6 +102,7 @@ function runChecks(names) {
     }
     return nodes;
   };
+  const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
   const checks = {
     imgAlt() {
       const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
@@ -273,6 +274,16 @@ function runChecks(names) {
       // צריך לאפשר הגדלה של 200% לפחות
       const blocked = /user-scalable\s*=\s*(no|0)/i.test(content) || (max && +max[1] < 2);
       return { pass: !blocked, detail: blocked ? `ההגדלה חסומה: ${content}` : 'ההגדלה לא חסומה' };
+    },
+    keyboardAccess(){
+      // מדלגים על תוויות ועל עטיפות שיש בתוכן פקד רגיל
+      const n = [...document.querySelectorAll('body [onclick]')].filter(el =>
+        visible(el) && !el.matches(FOCUSABLE) && !el.closest('label, a[href], button') && !el.querySelector(FOCUSABLE)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים לחיצים שלא נגישים במקלדת` : 'לא נמצאו אלמנטים עם onclick שלא נגישים במקלדת' };
+    },
+    tabindexOrder(){
+      const n = [...document.querySelectorAll('[tabindex]')].filter(el => visible(el) && el.tabIndex > 0).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים עם tabindex חיובי` : 'אין tabindex חיובי' };
     }
   }
   const out = {};
