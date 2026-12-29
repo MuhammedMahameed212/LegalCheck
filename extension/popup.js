@@ -294,6 +294,23 @@ function runChecks(names) {
     movingContent(){
       const n = [...document.querySelectorAll('marquee, blink')].filter(visible).length;
       return { pass: n === 0, detail: n ? `נמצאו ${n} תגיות marquee או blink` : 'אין תגיות marquee או blink' };
+    },
+    skipLink(){
+      const found = [...document.querySelectorAll('a[href*="#"]')].some(a => {
+        if (!visible(a) || !/דלג|דילוג|skip|jump to/i.test(accName(a))) return false;
+        let id = a.hash.slice(1);
+        try { id = decodeURIComponent(id); } catch (e) { /* נשארים עם הערך המקורי */ }
+        return !!id && !!(document.getElementById(id) || document.getElementsByName(id).length);
+      });
+      return { pass: found, detail: found ? 'נמצא קישור דילוג לתוכן' : 'לא נמצא קישור "דלג לתוכן" עם יעד קיים' };
+    },
+    multipleWays(){
+      const search = [...document.querySelectorAll('input[type="search"], [role="search"], input[name="q"], input[name="s"]')].some(visible);
+      const sitemap = [...document.querySelectorAll('a[href]')].some(a => visible(a) && /מפת ה?אתר|site ?map/i.test(accName(a)));
+      return {
+        pass: search || sitemap,
+        detail: search ? 'נמצא חיפוש באתר' : sitemap ? 'נמצא קישור למפת אתר' : 'לא נמצאו חיפוש או מפת אתר'
+      };
     }
   }
   const out = {};
