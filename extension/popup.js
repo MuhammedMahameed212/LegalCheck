@@ -346,6 +346,21 @@ function runChecks(names) {
         (el.style.outlineStyle === 'none' || removes.some(s => applies(el, s))) &&
         !adds.some(s => applies(el, s))).length;
       return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים בלי סימון פוקוס` : 'לא נמצא ביטול של סימון הפוקוס' };
+    },
+    langParts(){
+      const scripts = { he: /[\u0590-\u05FF]/g, ar: /[\u0600-\u06FF]/g, ru: /[\u0400-\u04FF]/g, en: /[A-Za-z\u00C0-\u024F]/g };
+      // לכל שפה מוכרת – האותיות שלה
+      const family = { he: 'he', iw: 'he', yi: 'he', ar: 'ar', fa: 'ar', ur: 'ar', ru: 'ru', uk: 'ru', bg: 'ru',
+        en: 'en', fr: 'en', es: 'en', de: 'en', it: 'en', pt: 'en', nl: 'en', pl: 'en', ro: 'en', tr: 'en' };
+      const n = textNodes().filter(t => {
+        const holder = t.parentElement.closest('[lang]');
+        const expected = holder && family[holder.getAttribute('lang').toLowerCase().split('-')[0]];
+        if (!expected || t.data.trim().split(/\s+/).length < 5 || t.parentElement.closest('code, pre')) return false;
+        const count = k => (t.data.match(scripts[k]) || []).length;
+        const total = Object.keys(scripts).reduce((sum, k) => sum + count(k), 0);
+        return total >= 15 && count(expected) / total < 0.2;
+      }).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} קטעים בשפה אחרת בלי lang מתאים` : 'לא נמצאו קטעים ארוכים בשפה שלא סומנה' };
     }
   }
   const out = {};
