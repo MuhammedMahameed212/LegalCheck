@@ -40,6 +40,16 @@ document.getElementById('scan').addEventListener('click', async () => {
 
 // הפונקציה הזו רצה בתוך העמוד. כל בדיקה חדשה מתווספת כאן, עם אותו שם כמו בשדה check ב-rules.json
 function runChecks(names) {
+  // האלמנט מוצג על המסך
+  const visible = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+  // השם הנגיש של אלמנט (קירוב): aria, title, טקסט, alt או כותרת של svg
+  const accName = el => {
+    const refs = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)
+      .map(id => (document.getElementById(id) || {}).textContent || '').join(' ');
+    const img = [...el.querySelectorAll('img[alt]')].map(i => i.alt).join(' ');
+    const svg = [...el.querySelectorAll('svg title')].map(t => t.textContent).join(' ');
+    return [refs, el.getAttribute('aria-label'), el.title, el.innerText, img, svg].join(' ').trim();
+  };
   const checks = {
     imgAlt() {
       const n = [...document.querySelectorAll('img')].filter(img => !img.hasAttribute('alt')).length;
@@ -110,7 +120,19 @@ function runChecks(names) {
       };
     },
     buttonNames(){
-      const btns =
+      const btns = [...document.querySelectorAll('button, [role="button"], input[type="button"], input[type="image"]')].filter(visible);
+      const badBtns = btns.filter(b => !accName(b) && !(b.type === 'image' ? b.alt : b.value));
+      // הטופס דורש גם title לכל iframe. מדלגים על פיקסלים של מעקב
+      const badFrames = [...document.querySelectorAll('iframe')].filter(f =>
+        visible(f) && f.offsetWidth > 1 && f.offsetHeight > 1 && !accName(f));
+
+      const problems = [];
+      if (badBtns.length) problems.push(`נמצאו ${badBtns.length} כפתורים בלי שם`);
+      if (badFrames.length) problems.push(`נמצאו ${badFrames.length} מסגרות iframe בלי title`);
+      return {
+        pass: problems.length === 0,
+        detail: problems.length ? problems.join('; ') : `${btns.length} כפתורים, לכולם יש שם`
+      };
     }
   }
   const out = {};
