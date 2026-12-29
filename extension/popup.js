@@ -154,11 +154,11 @@ function runChecks(names) {
       
     },
     emptyLinks(){
-      const links = [...document.querySelectorAll('a[href]')].filter(a => a.getClientRects().length>0);
+      const links = [...document.querySelectorAll('a[href]')].filter(visible);
 
       const bad = links.filter(a => { 
         const text = (a.innerText || '').trim();
-        const label = a.getAttribute('aria-label') || a.title;
+        const label = accName(a);
         const imgAlt = [...a.querySelectorAll('img[alt]')].some(img =>img.alt.trim());
         return !text && !label && !imgAlt;
       });
@@ -178,7 +178,7 @@ function runChecks(names) {
       };
     },
     headings(){
-      const hs = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(h=> h.getClientRects().length > 0);
+      const hs = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible);
       const problems = [];
 
       if(!hs.some(h=> h.tagName ==='H1')) problems.push('אין כותרת H1');
@@ -250,7 +250,7 @@ function runChecks(names) {
       return { pass: n === 0, detail: n ? `נמצאו ${n} נגנים שמתנגנים אוטומטית בלי פקדי עצירה` : 'אין סאונד אוטומטי בלי פקדים' };
     },
     contrast(){
-      const els = new Set(textNodes().map(t => t.parentElement));
+      const els = new Set(textNodes().filter(t => /[\p{L}\p{N}]/u.test(t.data)).map(t => t.parentElement));
       let n = 0, min = 21;
       for (const el of els) {
         const box = el.getBoundingClientRect();
