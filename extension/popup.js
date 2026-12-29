@@ -50,6 +50,12 @@ function runChecks(names) {
     const svg = [...el.querySelectorAll('svg title')].map(t => t.textContent).join(' ');
     return [refs, el.getAttribute('aria-label'), el.title, el.innerText, img, svg].join(' ').trim();
   };
+  // יש בעמוד קישור, כפתור או כותרת של תמליל
+  const hasTranscript = () => [...document.querySelectorAll('a, button, summary, h1, h2, h3, h4, h5, h6')]
+    .some(el => visible(el) && /תמליל|תסריט|transcript/i.test(accName(el)));
+  // וידאו מושתק בלי פקדים הוא בדרך כלל רקע בלי פס קול
+  const videos = () => [...document.querySelectorAll('video')].filter(v => visible(v) && !(v.muted && !v.controls));
+  const hasTrack = (v, kinds) => [...v.textTracks].some(t => kinds.includes(t.kind));
   const checks = {
     imgAlt() {
       const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
@@ -132,6 +138,31 @@ function runChecks(names) {
       return {
         pass: problems.length === 0,
         detail: problems.length ? problems.join('; ') : `${btns.length} כפתורים, לכולם יש שם`
+      };
+    },
+    audioTranscript(){
+      const n = [...document.querySelectorAll('audio')].filter(visible).length;
+      const pass = !n || hasTranscript();
+      return { pass, detail: !n ? 'אין נגני אודיו בעמוד' : pass ? 'נמצא תמליל בעמוד' : `נמצאו ${n} נגני אודיו בלי תמליל בעמוד` };
+    },
+    videoCaptions(){
+      const vids = videos();
+      const n = vids.filter(v => !hasTrack(v, ['captions', 'subtitles'])).length;
+      // אי אפשר לקרוא את תוכן הנגן המוטמע, אז רק מזכירים אותו
+      const embeds = [...document.querySelectorAll('iframe[src]')].filter(f =>
+        visible(f) && /youtube|youtu\.be|vimeo/i.test(f.src)).length;
+      return {
+        pass: n === 0,
+        detail: (n ? `נמצאו ${n} סרטונים בלי כתוביות` : vids.length ? 'לכל הסרטונים יש כתוביות' : 'אין תגיות video בעמוד')
+          + (embeds ? `; ${embeds} סרטונים מוטמעים לבדיקה ידנית` : '')
+      };
+    },
+    mediaAlternative(){
+      const vids = videos();
+      const n = hasTranscript() ? 0 : vids.filter(v => !hasTrack(v, ['descriptions'])).length;
+      return {
+        pass: n === 0,
+        detail: n ? `נמצאו ${n} סרטונים בלי תיאור או תמליל` : vids.length ? 'נמצא תיאור או תמליל לסרטונים' : 'אין תגיות video בעמוד'
       };
     }
   }
