@@ -52,8 +52,25 @@ function runChecks(names) {
     pageTitle() {
       const t = document.title.trim();
       return { pass: !!t, detail: t ? `"${t.slice(0, 40)}"` : 'לעמוד אין כותרת' };
+    },
+    formLabels(){
+      const fields = [...document.querySelectorAll('input, select, textarea')].filter(el =>
+        !['hidden', 'submit', 'button', 'reset', 'image'].includes((el.type || '').toLowerCase()));
+
+      const bad = fields.filter(el =>
+        !(el.labels && el.labels.length) &&
+        !el.getAttribute('aria-label') &&
+        !el.getAttribute('aria-labelledby')&&
+        !el.title);
+
+        return{
+            pass: bad.length ==0,
+             detail: bad.length ? `נמצאו ${bad.length} שדות בלי תווית`
+              : (fields.length ? 'לכל השדות יש תווית' : 'אין שדות טופס בעמוד')
+        };
+      
     }
-  };
+    };
   const out = {};
   for (const name of names) out[name] = checks[name] ? checks[name]() : null;
   return out;
