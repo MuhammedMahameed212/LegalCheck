@@ -31,12 +31,30 @@ document.getElementById('scan').addEventListener('click', async () => {
     const li = document.createElement('li');
     li.textContent = `${r.pass ? '✅' : '❌'} ${rule.id} ${rule.name}: ${r.detail}`;
     li.title = rule.law;                    // מעבר עכבר מציג את הבסיס החוקי
+    if (rule.partial) li.appendChild(note('בדיקה חלקית', rule.partial));
     out.appendChild(li);
   }
   const li = document.createElement('li');
-  li.textContent = `ℹ️ ${manual} קריטריונים נוספים דורשים בדיקה ידנית`;
+  // רשימה נפתחת של הקריטריונים הידניים, עם ההסבר לכל אחד
+  const list = document.createElement('ul');
+  for (const rule of rules.filter(r => !r.check || !results[r.check])) {
+    const item = document.createElement('li');
+    item.textContent = `${rule.id} ${rule.name}: ${rule.manual || 'הבדיקה האוטומטית לא רצה'}`;
+    item.title = rule.law;
+    list.appendChild(item);
+  }
+  li.appendChild(note(`ℹ️ ${manual} קריטריונים נוספים דורשים בדיקה ידנית`, list));
   out.appendChild(li);
 });
+
+// שורה שנפתחת בלחיצה או במקלדת: כותרת קצרה, ובתוכה טקסט או רשימה
+function note(title, content) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = title;
+  details.append(summary, content);
+  return details;
+}
 
 // הפונקציה הזו רצה בתוך העמוד. כל בדיקה חדשה מתווספת כאן, עם אותו שם כמו בשדה check ב-rules.json
 function runChecks(names) {
