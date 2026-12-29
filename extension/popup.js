@@ -103,6 +103,8 @@ function runChecks(names) {
     return nodes;
   };
   const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
+  // קוד בתוך מאפיין HTML שגורם לשינוי משמעותי: חלון חדש, מעבר עמוד או שליחת טופס
+  const CONTEXT_CHANGE = /window\.open|location|\.submit\(|requestSubmit/;
   const checks = {
     imgAlt() {
       const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
@@ -361,6 +363,18 @@ function runChecks(names) {
         return total >= 15 && count(expected) / total < 0.2;
       }).length;
       return { pass: n === 0, detail: n ? `נמצאו ${n} קטעים בשפה אחרת בלי lang מתאים` : 'לא נמצאו קטעים ארוכים בשפה שלא סומנה' };
+    },
+    onFocusChange(){
+      const n = [...document.querySelectorAll('[onfocus]')].filter(el => {
+        const code = el.getAttribute('onfocus');
+        return visible(el) && (CONTEXT_CHANGE.test(code) || /\.blur\(/.test(code));
+      }).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים שגורמים לשינוי כשהם מקבלים פוקוס` : 'לא נמצא שינוי בעת קבלת פוקוס' };
+    },
+    onInputChange(){
+      const n = [...document.querySelectorAll('[onchange], [oninput]')].filter(el =>
+        visible(el) && CONTEXT_CHANGE.test(`${el.getAttribute('onchange')} ${el.getAttribute('oninput')}`)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} שדות שגורמים לשינוי אוטומטי כשמשנים ערך` : 'לא נמצא שינוי אוטומטי בעת קלט' };
     }
   }
   const out = {};
