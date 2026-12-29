@@ -52,7 +52,7 @@ function runChecks(names) {
   };
   const checks = {
     imgAlt() {
-      const n = [...document.querySelectorAll('img')].filter(img => !img.hasAttribute('alt')).length;
+      const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
       return { pass: n === 0, detail: n ? `נמצאו ${n} תמונות בלי alt` : 'לכל התמונות יש alt' };
     },
     pageLang() {
@@ -64,7 +64,7 @@ function runChecks(names) {
       return { pass: !!t, detail: t ? `"${t.slice(0, 40)}"` : 'לעמוד אין כותרת' };
     },
     formLabels(){
-      const fields = [...document.querySelectorAll('input, select, textarea')].filter(el =>
+      const fields = [...document.querySelectorAll('input, select, textarea')].filter(el => visible(el) &&
         !['hidden', 'submit', 'button', 'reset', 'image'].includes((el.type || '').toLowerCase()));
 
       const bad = fields.filter(el =>
