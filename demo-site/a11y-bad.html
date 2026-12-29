@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- עמוד דמו עם הפרה מכוונת לכל בדיקה של LegalCheck. 3.1.1: אין lang. 2.4.2: אין title -->
+<html dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <!-- 1.4.4: חסימת זום -->
+  <meta name="viewport" content="width=device-width, user-scalable=no, maximum-scale=1">
+  <!-- 2.2.1: רענון אוטומטי בלי שליטה של המשתמש -->
+  <meta http-equiv="refresh" content="600">
+  <style>
+    body { font-family: Arial; background: #fff; color: #222; }
+    .low { color: #aaa; }                                   /* 1.4.3 */
+    .low-big { color: #aaa; font-size: 32px; }              /* 1.4.3 טקסט גדול */
+    .color-link { color: #333; text-decoration: none; }     /* 1.4.1 */
+    .no-focus:focus { outline: none; }                      /* 2.4.7 */
+  </style>
+</head>
+<body>
+  <!-- 2.4.1: אין קישור דילוג. 2.4.5: אין חיפוש או מפת אתר. 35ה: אין הצהרה -->
+
+  <!-- 2.4.10: אין H1 ויש דילוג ברמות. 2.4.6: כותרת ריקה -->
+  <h2>חנות לדוגמה</h2>
+  <h4>מבצעים</h4>
+  <h4></h4>
+
+  <!-- 1.1.1 -->
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40">
+
+  <!-- 1.2.1: אודיו בלי חלופה בטקסט -->
+  <audio controls></audio>
+  <!-- 1.2.2, 1.2.3: וידאו בלי כתוביות ובלי תיאור -->
+  <video controls width="200"></video>
+  <!-- 1.4.2: ניגון אוטומטי בלי פקדים -->
+  <audio autoplay></audio>
+
+  <!-- 1.3.1: טבלת נתונים בלי th -->
+  <table>
+    <tr><td>מוצר</td><td>מחיר</td></tr>
+    <tr><td>ספר</td><td>50</td></tr>
+  </table>
+
+  <!-- 1.4.3 -->
+  <p class="low">טקסט אפור בהיר על רקע לבן</p>
+  <p class="low-big">טקסט גדול ובהיר</p>
+
+  <!-- 1.4.1: קישור שנבדל מהטקסט רק בצבע -->
+  <p>אפשר לקרוא עוד על המשלוחים שלנו <a class="color-link" href="#shipping">בעמוד המשלוחים</a> בכל שעה.</p>
+
+  <!-- 2.1.1 -->
+  <div onclick="void 0">הוסף לסל</div>
+  <!-- 2.2.2 -->
+  <marquee>מבצע ענק</marquee>
+  <blink>חדש</blink>
+  <!-- 2.4.3 -->
+  <input type="text" aria-label="עיר" tabindex="5">
+  <!-- 2.4.4 -->
+  <a href="#empty"><i>&nbsp;</i></a>
+  <!-- 2.4.7 -->
+  <button class="no-focus">שלח</button>
+
+  <!-- 3.1.2: פסקה באנגלית בתוך אזור שמוגדר כעברית -->
+  <div lang="he"><p>This paragraph is written in English without marking the language</p></div>
+
+  <!-- 3.2.1 -->
+  <input type="text" aria-label="קופון" onfocus="window.open('about:blank')">
+  <!-- 3.2.2 -->
+  <select aria-label="מיון" onchange="this.form.submit()"><option>מחיר</option><option>שם</option></select>
+  <!-- 3.3.2 -->
+  <input type="text">
+
+  <!-- 4.1.1 -->
+  <p id="dup">ראשון</p>
+  <p id="dup">שני</p>
+
+  <!-- 4.1.2: כפתור בלי שם ו-iframe בלי title -->
+  <button></button>
+  <iframe srcdoc="<p>מפה</p>" width="100" height="50"></iframe>
+</body>
+</html>
