@@ -247,6 +247,24 @@ function runChecks(names) {
         pass: n === 0,
         detail: n ? `נמצאו ${n} רכיבי טקסט בניגודיות נמוכה (הנמוכה ביותר ${(Math.floor(min * 100) / 100)}:1)` : 'הניגודיות תקינה בטקסטים שנבדקו'
       };
+    },
+    linkColor(){
+      const bad = [...document.querySelectorAll('p a[href], li a[href], dd a[href], td a[href]')].filter(a => {
+        const parent = a.parentElement, cs = getComputedStyle(a), ps = getComputedStyle(parent);
+        // רק קישור שמשולב בתוך משפט
+        const around = [...parent.childNodes].filter(c => c.nodeType === 3).map(c => c.data.trim()).join('');
+        if (!visible(a) || !a.innerText.trim() || around.length < 10 || cs.display !== 'inline') return false;
+        // סימון שאינו צבע: קו תחתון, מסגרת, רקע, משקל, הטיה, גודל או אייקון
+        const underline = [a, ...a.querySelectorAll('*')].some(e => getComputedStyle(e).textDecorationLine !== 'none');
+        const marked = underline || parseFloat(cs.borderBottomWidth) > 0 || cs.backgroundImage !== 'none' ||
+          rgba(cs.backgroundColor)[3] > 0 || cs.fontWeight !== ps.fontWeight || cs.fontStyle !== ps.fontStyle ||
+          cs.fontSize !== ps.fontSize || a.querySelector('img, svg');
+        return !marked && contrastRatio(rgba(cs.color), rgba(ps.color)) < 3;
+      });
+      return {
+        pass: bad.length === 0,
+        detail: bad.length ? `נמצאו ${bad.length} קישורים שנבדלים מהטקסט רק בצבע` : 'לא נמצאו קישורים שמסומנים רק בצבע'
+      };
     }
   }
   const out = {};
