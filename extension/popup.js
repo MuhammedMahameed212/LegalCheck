@@ -175,6 +175,12 @@ function runChecks(names) {
         pass: n === 0,
         detail: n ? `נמצאו ${n} טבלאות בלי תאי כותרת (th)` : tables.length ? 'לכל הטבלאות יש תאי כותרת' : 'אין טבלאות נתונים בעמוד'
       };
+    },
+    autoplayAudio(){
+      // בכוונה בלי סינון לפי תצוגה: גם נגן מוסתר נשמע. עד 3 שניות מותר
+      const n = [...document.querySelectorAll('audio[autoplay], video[autoplay]')].filter(m =>
+        !m.muted && !m.controls && !(m.duration <= 3 && !m.loop)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} נגנים שמתנגנים אוטומטית בלי פקדי עצירה` : 'אין סאונד אוטומטי בלי פקדים' };
     }
   }
   const out = {};
