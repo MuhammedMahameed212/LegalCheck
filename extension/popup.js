@@ -284,6 +284,16 @@ function runChecks(names) {
     tabindexOrder(){
       const n = [...document.querySelectorAll('[tabindex]')].filter(el => visible(el) && el.tabIndex > 0).length;
       return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים עם tabindex חיובי` : 'אין tabindex חיובי' };
+    },
+    metaRefresh(){
+      // 0 הוא הפניה מיידית, ומעל 20 שעות יש פטור
+      const times = [...document.querySelectorAll('meta[http-equiv="refresh" i]')].map(m => parseFloat(m.content))
+        .filter(s => s > 0 && s <= 72000);
+      return { pass: times.length === 0, detail: times.length ? `העמוד מתרענן או עובר אוטומטית אחרי ${times[0]} שניות` : 'אין רענון אוטומטי בתגית meta' };
+    },
+    movingContent(){
+      const n = [...document.querySelectorAll('marquee, blink')].filter(visible).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} תגיות marquee או blink` : 'אין תגיות marquee או blink' };
     }
   }
   const out = {};
