@@ -1,0 +1,119 @@
+// LegalCheck – סריקת נגישות לפי מאגר הכללים (rules.json)
+
+document.getElementById('scan').addEventListener('click', async () => {
+  const out = document.getElementById('results');
+  out.textContent = 'סורק…';
+
+  // 1. טוענים את מאגר הכללים מהקובץ
+  const rules = await (await fetch('rules.json')).json();
+
+  // 2. מריצים בעמוד את כל הבדיקות האוטומטיות שמופיעות במאגר
+  const names = rules.filter(r => r.check).map(r => r.check);
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  let results;
+  try {
+    [{ result: results }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: runChecks,
+      args: [names]
+    });
+  } catch (e) {
+    out.textContent = 'אי אפשר לסרוק את העמוד הזה. נסו אתר רגיל.';
+    return;
+  }
+
+  // 3. לולאה על כל סעיפי המאגר
+  out.innerHTML = '';
+  let manual = 0;
+  for (const rule of rules) {
+    const r = rule.check ? results[rule.check] : null;
+    if (!r) { manual++; continue; }        // אין בדיקה אוטומטית → בדיקה ידנית
+    const li = document.createElement('li');
+    li.textContent = `${r.pass ? '✅' : '❌'} ${rule.id} ${rule.name}: ${r.detail}`;
+    li.title = rule.law;                    // מעבר עכבר מציג את הבסיס החוקי
+    out.appendChild(li);
+  }
+  const li = document.createElement('li');
+  li.textContent = `ℹ️ ${manual} קריטריונים נוספים דורשים בדיקה ידנית`;
+  out.appendChild(li);
+});
+
+// הפונקציה הזו רצה בתוך העמוד. כל בדיקה חדשה מתווספת כאן, עם אותו שם כמו בשדה check ב-rules.json
+function runChecks(names) {
+  const checks = {
+    imgAlt() {
+      const n = [...document.querySelectorAll('img')].filter(img => !img.hasAttribute('alt')).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} תמונות בלי alt` : 'לכל התמונות יש alt' };
+    },
+    pageLang() {
+      const lang = document.documentElement.getAttribute('lang');
+      return { pass: !!lang, detail: lang ? `lang="${lang}"` : 'חסר מאפיין lang' };
+    },
+    pageTitle() {
+      const t = document.title.trim();
+      return { pass: !!t, detail: t ? `"${t.slice(0, 40)}"` : 'לעמוד אין כותרת' };
+    },
+    formLabels(){
+      const fields = [...document.querySelectorAll('input, select, textarea')].filter(el =>
+        !['hidden', 'submit', 'button', 'reset', 'image'].includes((el.type || '').toLowerCase()));
+
+      const bad = fields.filter(el =>
+        !(el.labels && el.labels.length) &&
+        !el.getAttribute('aria-label') &&
+        !el.getAttribute('aria-labelledby')&&
+        !el.title);
+
+        return{
+            pass: bad.length ==0,
+             detail: bad.length ? `נמצאו ${bad.length} שדות בלי תווית`
+              : (fields.length ? 'לכל השדות יש תווית' : 'אין שדות טופס בעמוד')
+        };
+      
+    },
+    emptyLinks(){
+      const links = [...document.querySelectorAll('a[href]')].filter(a => a.getClientRects().length>0);
+
+      const bad = links.filter(a => { 
+        const text = (a.innerText || '').trim();
+        const label = a.getAttribute('aria-label') || a.title;
+        const imgAlt = [...a.querySelectorAll('img[alt]')].some(img =>img.alt.trim());
+        return !text && !label && !imgAlt;
+      });
+
+      return{
+        pass:bad.length ===0,
+        detail: bad.length ? `נמצאו ${bad.length} קישורים בלי טקסט` : 'לכל הקישורים יש טקסט'
+      };
+    },
+    accStatement(){
+         const found = [...document.querySelectorAll('a[href]')].some(a =>
+        /נגישות|accessibility/i.test(
+          (a.innerText || '') + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.href));
+      return {
+        pass: found,
+        detail: found ? 'נמצא קישור להצהרת נגישות' : 'לא נמצא קישור להצהרת נגישות'
+      };
+    },
+    headings(){
+      const hs = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(h=> h.getClientRects().length > 0);
+      const problems = [];
+
+      if(!hs.some(h=> h.tagName ==='H1')) problems.push('אין כותרת H1');
+      for(let i = 1; i<hs.length; i++){
+        const prev = +hs[i-1].tagName[1], cur = +hs[i].tagName[1];
+        if(cur > prev +1) problems.push(`דילוג מ-H${prev} ל-H${cur}`)
+      }
+      return {
+        pass: problems.length === 0,
+        detail: problems.length ? problems.slice(0, 3).join('; ')
+                                : `${hs.length} כותרות, המבנה תקין`
+      };
+    },
+    buttonNames(){
+      const btns =
+    }
+  }
+  const out = {};
+  for (const name of names) out[name] = checks[name] ? checks[name]() : null;
+  return out;
+}
