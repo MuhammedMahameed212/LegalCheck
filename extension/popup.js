@@ -265,6 +265,14 @@ function runChecks(names) {
         pass: bad.length === 0,
         detail: bad.length ? `נמצאו ${bad.length} קישורים שנבדלים מהטקסט רק בצבע` : 'לא נמצאו קישורים שמסומנים רק בצבע'
       };
+    },
+    viewportZoom(){
+      const meta = document.querySelector('meta[name="viewport" i]');
+      const content = meta ? meta.content : '';
+      const max = content.match(/maximum-scale\s*=\s*([\d.]+)/i);
+      // צריך לאפשר הגדלה של 200% לפחות
+      const blocked = /user-scalable\s*=\s*(no|0)/i.test(content) || (max && +max[1] < 2);
+      return { pass: !blocked, detail: blocked ? `ההגדלה חסומה: ${content}` : 'ההגדלה לא חסומה' };
     }
   }
   const out = {};
