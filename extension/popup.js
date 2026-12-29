@@ -164,6 +164,17 @@ function runChecks(names) {
         pass: n === 0,
         detail: n ? `נמצאו ${n} סרטונים בלי תיאור או תמליל` : vids.length ? 'נמצא תיאור או תמליל לסרטונים' : 'אין תגיות video בעמוד'
       };
+    },
+    dataTables(){
+      // טבלת נתונים: לפחות 2 שורות ו-2 עמודות, בלי טבלה פנימית ובלי role של עימוד
+      const tables = [...document.querySelectorAll('table')].filter(t =>
+        visible(t) && !/^(presentation|none)$/.test(t.getAttribute('role') || '') &&
+        !t.querySelector('table') && t.rows.length > 1 && [...t.rows].some(r => r.cells.length > 1));
+      const n = tables.filter(t => !t.querySelector('th, [scope], [role="columnheader"], [role="rowheader"]')).length;
+      return {
+        pass: n === 0,
+        detail: n ? `נמצאו ${n} טבלאות בלי תאי כותרת (th)` : tables.length ? 'לכל הטבלאות יש תאי כותרת' : 'אין טבלאות נתונים בעמוד'
+      };
     }
   }
   const out = {};
