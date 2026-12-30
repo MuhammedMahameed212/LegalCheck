@@ -1,8 +1,26 @@
-// LegalCheck – סריקת נגישות לפי מאגר הכללים (rules.json)
+// LegalCheck – סריקה משפטית לפי מאגר הכללים (rules.json)
+
+const $ = id => document.getElementById(id);
+let tabId;   // הלשונית שנסרקה, בשביל כפתורי הסימון
+
+// מריץ פונקציה בתוך הלשונית ומחזיר את התוצאה שלה
+async function inPage(func, args) {
+  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
+  return result;
+}
+
+// מציגים את האתר שייסרק כבר בפתיחת החלון
+chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+  try { if (/^https?:/.test(tab.url)) $('site').textContent = new URL(tab.url).hostname; } catch (e) { /* נשארים עם הטקסט הרגיל */ }
+});
 
 document.getElementById('scan').addEventListener('click', async () => {
-  const out = document.getElementById('results');
-  out.textContent = 'סורק…';
+  const out = $('results'), status = $('status'), button = $('scan');
+  button.disabled = true;
+  button.textContent = 'סורק…';
+  status.textContent = '';
+  status.className = 'status';
+  out.replaceChildren();
 
   // 1. טוענים את מאגר הכללים מהקובץ
   const rules = await (await fetch('rules.json')).json();
@@ -10,50 +28,186 @@ document.getElementById('scan').addEventListener('click', async () => {
   // 2. מריצים בעמוד את כל הבדיקות האוטומטיות שמופיעות במאגר
   const names = rules.filter(r => r.check).map(r => r.check);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  tabId = tab.id;
   let results;
   try {
-    [{ result: results }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: runChecks,
-      args: [names]
-    });
+    await inPage(highlight, [null, '']);   // מנקים סימון מסריקה קודמת
+    results = await inPage(runChecks, [names]);
   } catch (e) {
-    out.textContent = 'אי אפשר לסרוק את העמוד הזה. נסו אתר רגיל.';
+    status.textContent = 'אי אפשר לסרוק את העמוד הזה. Chrome לא מאפשר לסרוק דפי chrome:// ואת חנות התוספים. פתחו אתר רגיל ונסו שוב.';
+    status.className = 'status error';
+    button.disabled = false;
+    button.textContent = 'סרוק את האתר';
     return;
   }
 
-  // 3. לולאה על כל סעיפי המאגר
-  out.innerHTML = '';
-  let manual = 0;
+  // 3. לולאה על כל סעיפי המאגר: כל כלל נכנס לרשימת הבעיות או התקינים של התחום שלו
+  const areas = new Map(), manual = [];
   for (const rule of rules) {
     const r = rule.check ? results[rule.check] : null;
-    if (!r) { manual++; continue; }        // אין בדיקה אוטומטית → בדיקה ידנית
-    const li = document.createElement('li');
-    li.textContent = `${r.pass ? '✅' : '❌'} ${rule.id} ${rule.name}: ${r.detail}`;
-    li.title = rule.law;                    // מעבר עכבר מציג את הבסיס החוקי
-    if (rule.partial) li.appendChild(note('בדיקה חלקית', rule.partial));
-    out.appendChild(li);
+    if (!r) { manual.push(ruleItem(rule, null)); continue; }   // אין בדיקה אוטומטית → בדיקה ידנית
+    if (!areas.has(rule.area)) areas.set(rule.area, { fail: [], pass: [] });
+    areas.get(rule.area)[r.pass ? 'pass' : 'fail'].push(ruleItem(rule, r));
   }
-  const li = document.createElement('li');
-  // רשימה נפתחת של הקריטריונים הידניים, עם ההסבר לכל אחד
-  const list = document.createElement('ul');
-  for (const rule of rules.filter(r => !r.check || !results[r.check])) {
-    const item = document.createElement('li');
-    item.textContent = `${rule.id} ${rule.name}: ${rule.manual || 'הבדיקה האוטומטית לא רצה'}`;
-    item.title = rule.law;
-    list.appendChild(item);
+
+  // 4. סיכום, ואחריו תחום אחרי תחום: קודם הבעיות, והבדיקות שעברו מקופלות
+  const all = [...areas.values()];
+  const fails = all.reduce((n, a) => n + a.fail.length, 0);
+  const checked = all.reduce((n, a) => n + a.fail.length + a.pass.length, 0);
+  const verdict = el('section', fails ? 'verdict' : 'verdict clean');
+  verdict.append(
+    el('p', 'verdict-title', fails ? count(fails, 'בעיה אפשרית אחת', 'בעיות אפשריות', 'נמצאה', 'נמצאו') : 'לא נמצאו בעיות בבדיקה האוטומטית'),
+    el('p', 'verdict-sub', `${checked} בדיקות אוטומטיות ב-${areas.size} תחומים. ${count(manual.length, 'קריטריון אחד דורש', 'קריטריונים דורשים')} בדיקה ידנית.`));
+  out.append(verdict);
+
+  // מספר הבעיות על אייקון התוסף, ללשונית הזו בלבד
+  chrome.action.setBadgeText({ tabId, text: fails ? String(fails) : '✓' });
+  chrome.action.setBadgeBackgroundColor({ tabId, color: fails ? '#B42318' : '#1D7044' });
+  if (chrome.action.setBadgeTextColor) chrome.action.setBadgeTextColor({ tabId, color: '#FFFFFF' });
+
+  for (const [area, { fail, pass }] of areas) {
+    const section = el('section', 'area');
+    const h2 = el('h2');
+    h2.append(el('span', null, area),
+      el('span', fail.length ? 'tally' : 'tally ok', fail.length ? count(fail.length, 'בעיה אחת', 'בעיות') : 'לא נמצאו בעיות'));
+    section.append(h2);
+    if (fail.length) section.append(list(fail));
+    if (pass.length) section.append(fold(count(pass.length, 'בדיקה אחת עברה', 'בדיקות עברו'), list(pass)));
+    out.append(section);
   }
-  li.appendChild(note(`ℹ️ ${manual} קריטריונים נוספים דורשים בדיקה ידנית`, list));
-  out.appendChild(li);
+  if (manual.length) {
+    const box = fold(count(manual.length, 'קריטריון אחד לבדיקה ידנית', 'קריטריונים לבדיקה ידנית'), list(manual));
+    box.classList.add('manual-all');
+    out.append(box);
+  }
+
+  button.disabled = false;
+  button.textContent = 'סרוק שוב';
+  verdict.scrollIntoView({ block: 'nearest' });
 });
 
-// שורה שנפתחת בלחיצה או במקלדת: כותרת קצרה, ובתוכה טקסט או רשימה
-function note(title, content) {
-  const details = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = title;
-  details.append(summary, content);
+// אלמנט עם מחלקה וטקסט
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// מספר עם שם עצם בעברית: "בעיה אחת" או "3 בעיות". אפשר להוסיף פועל לפני המספר
+function count(n, one, many, verbOne = '', verbMany = '') {
+  return n === 1 ? `${verbOne} ${one}`.trim() : `${verbMany} ${n} ${many}`.trim();
+}
+
+function list(items) {
+  const ul = el('ul', 'rules');
+  ul.append(...items);
+  return ul;
+}
+
+// רשימה מקופלת שנפתחת בלחיצה או במקלדת
+function fold(title, content) {
+  const details = el('details', 'fold');
+  details.append(el('summary', null, title), content);
   return details;
+}
+
+// כפתור שמסמן בעמוד את האלמנטים שהבדיקה מצאה. לחיצה נוספת מסתירה. רק כפתור אחד לחוץ בכל רגע
+function showButton(rule, n) {
+  const button = el('button', 'show', `סמן בעמוד (${n})`);
+  button.setAttribute('aria-pressed', 'false');
+  button.addEventListener('click', async () => {
+    const on = button.getAttribute('aria-pressed') !== 'true';
+    for (const b of document.querySelectorAll('.show')) b.setAttribute('aria-pressed', 'false');
+    try {
+      const shown = await inPage(highlight, on ? [rule.check, `${rule.id} ${rule.name}`] : [null, '']);
+      button.setAttribute('aria-pressed', String(on && shown > 0));
+      if (on && !shown) button.textContent = 'האלמנטים מוסתרים בעמוד, ואי אפשר לסמן אותם';
+    } catch (e) {
+      button.textContent = 'העמוד השתנה. סרקו שוב';
+    }
+  });
+  return button;
+}
+
+// שורה של כלל: בשורה הסגורה התוצאה, ובפתוחה הבסיס החוקי, הדרישה ומה הבדיקה לא מכסה
+function ruleItem(rule, r) {
+  const state = !r ? 'manual' : r.pass ? 'pass' : 'fail';
+  const li = el('li', `rule ${state}`);
+  const details = el('details');
+  const summary = el('summary');
+  summary.append(
+    el('span', 'icon', { pass: '✓', fail: '✕', manual: '?' }[state]),
+    el('span', 'sr-only', { pass: 'עבר: ', fail: 'נכשל: ', manual: 'בדיקה ידנית: ' }[state]),
+    el('span', 'name', rule.name),
+    el('span', 'id', rule.id),
+    el('span', 'detail', r ? r.detail : rule.area));
+  const more = el('div', 'more');
+  if (r && !r.pass && r.marked) more.append(showButton(rule, r.marked));
+  more.append(el('p', 'law', rule.law), el('p', 'desc', rule.description));
+  if (rule.partial) {
+    const p = el('p', 'partial');
+    p.append(el('strong', null, 'בדיקה חלקית: '), rule.partial);
+    more.append(p);
+  }
+  if (rule.manual) {
+    const p = el('p', 'partial');
+    p.append(el('strong', null, 'למה ידני: '), rule.manual);
+    more.append(p);
+  }
+  details.append(summary, more);
+  li.append(details);
+  return li;
+}
+
+// מסמן בעמוד את האלמנטים שבדיקה מצאה. רצה בתוך העמוד אחרי runChecks, ולכן גם היא חייבת להיות עצמאית.
+// name = null מנקה את הסימון. מחזירה את מספר האלמנטים שסומנו
+function highlight(name, label) {
+  const HOST = 'legalcheck-highlight';
+  const old = document.getElementById(HOST);
+  if (old) old.remove();
+  const els = name && window.__legalcheck ? (window.__legalcheck[name] || []).filter(el => el.isConnected) : [];
+  const boxes = els.map(el => el.getBoundingClientRect()).map((r, i) => ({ r, el: els[i] }))
+    .filter(({ r }) => r.width > 0 || r.height > 0);
+  if (!boxes.length) return 0;
+
+  // שכבה מעל העמוד, בתוך shadow DOM: העיצוב של האתר לא משפיע עליה, והיא לא משנה את האתר
+  const host = document.createElement('div');
+  host.id = HOST;
+  host.style.cssText = 'position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;pointer-events:none';
+  const root = host.attachShadow({ mode: 'closed' });
+  const style = document.createElement('style');
+  style.textContent = `
+    .box { position: absolute; outline: 3px solid #B42318; outline-offset: 2px; border-radius: 2px;
+           background: rgba(180, 35, 24, .08); }
+    .tag { position: absolute; bottom: 100%; right: -5px; margin-bottom: 5px; max-width: 280px;
+           padding: 2px 8px; border-radius: 4px; background: #B42318; color: #fff;
+           font: 600 12px/1.5 "Segoe UI", Arial, sans-serif; white-space: nowrap;
+           overflow: hidden; text-overflow: ellipsis; direction: rtl; }
+    .tag.inside { bottom: auto; top: 0; right: 0; margin: 0; border-radius: 0 0 0 4px; }`;
+  root.append(style);
+  boxes.forEach(({ r }, i) => {
+    const box = document.createElement('div');
+    box.className = 'box';
+    box.style.cssText = `left:${r.left + scrollX}px;top:${r.top + scrollY}px;width:${r.width}px;height:${r.height}px`;
+    const tag = document.createElement('div');
+    // אלמנט בראש העמוד: התווית נכנסת לתוך המסגרת, כדי שלא תצא מהמסך
+    tag.className = r.top + scrollY < 30 ? 'tag inside' : 'tag';
+    tag.textContent = i === 0 ? `${label} (${boxes.length})` : String(i + 1);
+    box.append(tag);
+    root.append(box);
+  });
+  document.documentElement.append(host);
+
+  // Esc מנקה את הסימון
+  document.addEventListener('keydown', function esc(e) {
+    if (e.key !== 'Escape') return;
+    host.remove();
+    document.removeEventListener('keydown', esc);
+  });
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  boxes[0].el.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+  return boxes.length;
 }
 
 // הפונקציה הזו רצה בתוך העמוד. כל בדיקה חדשה מתווספת כאן, עם אותו שם כמו בשדה check ב-rules.json
@@ -123,10 +277,37 @@ function runChecks(names) {
   const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
   // קוד בתוך מאפיין HTML שגורם לשינוי משמעותי: חלון חדש, מעבר עמוד או שליחת טופס
   const CONTEXT_CHANGE = /window\.open|location|\.submit\(|requestSubmit/;
+  // --- פרטיות ---
+  // קישור או טקסט שמזכירים פרטיות. הרבה אתרים בישראל כוללים את מדיניות הפרטיות בתקנון או בתנאי השימוש
+  const PRIVACY = /פרטיות|privacy/i, TERMS = /תקנון|תנאי ה?שימוש|terms/i;
+  // textContent: יש אתרים שבהם הקישור מוצג אבל innerText שלו ריק
+  const findLink = (scope, re, onlyVisible) => [...scope.querySelectorAll('a[href]')].some(a =>
+    (!onlyVisible || visible(a)) && re.test(`${accName(a)} ${a.textContent} ${a.href}`));
+  // שדה שאוסף מידע אישי, לפי הסוג, השם, ה-autocomplete או התווית שלו
+  const PERSONAL = /e-?mail|phone|mobile|\btel\b|\bname\b|full.?name|first.?name|last.?name|surname|address|zip|postal|birth|id.?number|שם|טלפון|נייד|מייל|דוא"?ל|כתובת|מיקוד|תאריך לידה|ת\.?\s?ז|תעודת זהות/i;
+  const NOT_DATA = ['hidden', 'submit', 'button', 'reset', 'image', 'search', 'checkbox', 'radio', 'file', 'range', 'color', 'password'];
+  const personalField = el => !NOT_DATA.includes((el.type || '').toLowerCase()) && (
+    ['email', 'tel'].includes(el.type) ||
+    PERSONAL.test([el.name, el.id, el.placeholder, el.autocomplete, el.getAttribute('aria-label'),
+      ...[...(el.labels || [])].map(l => l.innerText)].join(' ')));
+  // הטפסים שאוספים מידע אישי. שדות בלי תגית form מקובצים לפי האזור שלהם
+  const personalForms = () => {
+    const groups = new Map();
+    for (const el of document.querySelectorAll('input, select, textarea')) {
+      if (!visible(el) || !personalField(el)) continue;
+      const box = el.form || el.parentElement.closest('section, article, aside, footer, dialog, main') || document.body;
+      groups.set(box, (groups.get(box) || 0) + 1);
+    }
+    // טופס כניסה: שדה אישי אחד וסיסמה. זה לא איסוף של מידע חדש
+    return [...groups].filter(([box, n]) => !(n === 1 && box.querySelector('input[type="password"]'))).map(([box]) => box);
+  };
+  // אתר שרץ על המחשב המקומי, בזמן פיתוח
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+  const insecure = url => { try { const u = new URL(url, location.href); return u.protocol === 'http:' && !LOCAL.test(u.hostname); } catch (e) { return false; } };
   const checks = {
     imgAlt() {
-      const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} תמונות בלי alt` : 'לכל התמונות יש alt' };
+      const els = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} תמונות בלי alt` : 'לכל התמונות יש alt', els };
     },
     pageLang() {
       const lang = document.documentElement.getAttribute('lang');
@@ -149,7 +330,8 @@ function runChecks(names) {
         return{
             pass: bad.length ==0,
              detail: bad.length ? `נמצאו ${bad.length} שדות בלי תווית`
-              : (fields.length ? 'לכל השדות יש תווית' : 'אין שדות טופס בעמוד')
+              : (fields.length ? 'לכל השדות יש תווית' : 'אין שדות טופס בעמוד'),
+            els: bad
         };
       
     },
@@ -165,7 +347,8 @@ function runChecks(names) {
 
       return{
         pass:bad.length ===0,
-        detail: bad.length ? `נמצאו ${bad.length} קישורים בלי טקסט` : 'לכל הקישורים יש טקסט'
+        detail: bad.length ? `נמצאו ${bad.length} קישורים בלי טקסט` : 'לכל הקישורים יש טקסט',
+        els: bad
       };
     },
     accStatement(){
@@ -179,17 +362,18 @@ function runChecks(names) {
     },
     headings(){
       const hs = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible);
-      const problems = [];
+      const problems = [], els = [];
 
       if(!hs.some(h=> h.tagName ==='H1')) problems.push('אין כותרת H1');
       for(let i = 1; i<hs.length; i++){
         const prev = +hs[i-1].tagName[1], cur = +hs[i].tagName[1];
-        if(cur > prev +1) problems.push(`דילוג מ-H${prev} ל-H${cur}`)
+        if(cur > prev +1) { problems.push(`דילוג מ-H${prev} ל-H${cur}`); els.push(hs[i]); }
       }
       return {
         pass: problems.length === 0,
         detail: problems.length ? problems.slice(0, 3).join('; ')
-                                : `${hs.length} כותרות, המבנה תקין`
+                                : `${hs.length} כותרות, המבנה תקין`,
+        els
       };
     },
     buttonNames(){
@@ -204,32 +388,35 @@ function runChecks(names) {
       if (badFrames.length) problems.push(`נמצאו ${badFrames.length} מסגרות iframe בלי title`);
       return {
         pass: problems.length === 0,
-        detail: problems.length ? problems.join('; ') : `${btns.length} כפתורים, לכולם יש שם`
+        detail: problems.length ? problems.join('; ') : `${btns.length} כפתורים, לכולם יש שם`,
+        els: badBtns.concat(badFrames)
       };
     },
     audioTranscript(){
-      const n = [...document.querySelectorAll('audio')].filter(visible).length;
+      const players = [...document.querySelectorAll('audio')].filter(visible), n = players.length;
       const pass = !n || hasTranscript();
-      return { pass, detail: !n ? 'אין נגני אודיו בעמוד' : pass ? 'נמצא תמליל בעמוד' : `נמצאו ${n} נגני אודיו בלי תמליל בעמוד` };
+      return { pass, detail: !n ? 'אין נגני אודיו בעמוד' : pass ? 'נמצא תמליל בעמוד' : `נמצאו ${n} נגני אודיו בלי תמליל בעמוד`, els: pass ? [] : players };
     },
     videoCaptions(){
       const vids = videos();
-      const n = vids.filter(v => !hasTrack(v, ['captions', 'subtitles'])).length;
+      const els = vids.filter(v => !hasTrack(v, ['captions', 'subtitles'])), n = els.length;
       // אי אפשר לקרוא את תוכן הנגן המוטמע, אז רק מזכירים אותו
       const embeds = [...document.querySelectorAll('iframe[src]')].filter(f =>
         visible(f) && /youtube|youtu\.be|vimeo/i.test(f.src)).length;
       return {
         pass: n === 0,
         detail: (n ? `נמצאו ${n} סרטונים בלי כתוביות` : vids.length ? 'לכל הסרטונים יש כתוביות' : 'אין תגיות video בעמוד')
-          + (embeds ? `; ${embeds} סרטונים מוטמעים לבדיקה ידנית` : '')
+          + (embeds ? `; ${embeds} סרטונים מוטמעים לבדיקה ידנית` : ''),
+        els
       };
     },
     mediaAlternative(){
       const vids = videos();
-      const n = hasTranscript() ? 0 : vids.filter(v => !hasTrack(v, ['descriptions'])).length;
+      const els = hasTranscript() ? [] : vids.filter(v => !hasTrack(v, ['descriptions'])), n = els.length;
       return {
         pass: n === 0,
-        detail: n ? `נמצאו ${n} סרטונים בלי תיאור או תמליל` : vids.length ? 'נמצא תיאור או תמליל לסרטונים' : 'אין תגיות video בעמוד'
+        detail: n ? `נמצאו ${n} סרטונים בלי תיאור או תמליל` : vids.length ? 'נמצא תיאור או תמליל לסרטונים' : 'אין תגיות video בעמוד',
+        els
       };
     },
     dataTables(){
@@ -237,21 +424,23 @@ function runChecks(names) {
       const tables = [...document.querySelectorAll('table')].filter(t =>
         visible(t) && !/^(presentation|none)$/.test(t.getAttribute('role') || '') &&
         !t.querySelector('table') && t.rows.length > 1 && [...t.rows].some(r => r.cells.length > 1));
-      const n = tables.filter(t => !t.querySelector('th, [scope], [role="columnheader"], [role="rowheader"]')).length;
+      const els = tables.filter(t => !t.querySelector('th, [scope], [role="columnheader"], [role="rowheader"]')), n = els.length;
       return {
         pass: n === 0,
-        detail: n ? `נמצאו ${n} טבלאות בלי תאי כותרת (th)` : tables.length ? 'לכל הטבלאות יש תאי כותרת' : 'אין טבלאות נתונים בעמוד'
+        detail: n ? `נמצאו ${n} טבלאות בלי תאי כותרת (th)` : tables.length ? 'לכל הטבלאות יש תאי כותרת' : 'אין טבלאות נתונים בעמוד',
+        els
       };
     },
     autoplayAudio(){
       // בכוונה בלי סינון לפי תצוגה: גם נגן מוסתר נשמע. עד 3 שניות מותר
-      const n = [...document.querySelectorAll('audio[autoplay], video[autoplay]')].filter(m =>
-        !m.muted && !m.controls && !(m.duration <= 3 && !m.loop)).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} נגנים שמתנגנים אוטומטית בלי פקדי עצירה` : 'אין סאונד אוטומטי בלי פקדים' };
+      const els = [...document.querySelectorAll('audio[autoplay], video[autoplay]')].filter(m =>
+        !m.muted && !m.controls && !(m.duration <= 3 && !m.loop)), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} נגנים שמתנגנים אוטומטית בלי פקדי עצירה` : 'אין סאונד אוטומטי בלי פקדים', els };
     },
     contrast(){
       const els = new Set(textNodes().filter(t => /[\p{L}\p{N}]/u.test(t.data)).map(t => t.parentElement));
       let n = 0, min = 21;
+      const bad = [];
       for (const el of els) {
         const box = el.getBoundingClientRect();
         // מדלגים על טקסט לקוראי מסך בלבד, טקסט שקוף לגמרי ופקדים מושבתים
@@ -262,11 +451,12 @@ function runChecks(names) {
         const cs = getComputedStyle(el), size = parseFloat(cs.fontSize);
         const large = size >= 24 || (size >= 18.66 && cs.fontWeight >= 700);   // 18pt, או 14pt מודגש
         const ratio = contrastRatio(blend(rgba(cs.color), bg), bg);
-        if (ratio < (large ? 3 : 4.5)) { n++; min = Math.min(min, ratio); }
+        if (ratio < (large ? 3 : 4.5)) { n++; min = Math.min(min, ratio); bad.push(el); }
       }
       return {
         pass: n === 0,
-        detail: n ? `נמצאו ${n} רכיבי טקסט בניגודיות נמוכה (הנמוכה ביותר ${(Math.floor(min * 100) / 100)}:1)` : 'הניגודיות תקינה בטקסטים שנבדקו'
+        detail: n ? `נמצאו ${n} רכיבי טקסט בניגודיות נמוכה (הנמוכה ביותר ${(Math.floor(min * 100) / 100)}:1)` : 'הניגודיות תקינה בטקסטים שנבדקו',
+        els: bad
       };
     },
     linkColor(){
@@ -284,7 +474,8 @@ function runChecks(names) {
       });
       return {
         pass: bad.length === 0,
-        detail: bad.length ? `נמצאו ${bad.length} קישורים שנבדלים מהטקסט רק בצבע` : 'לא נמצאו קישורים שמסומנים רק בצבע'
+        detail: bad.length ? `נמצאו ${bad.length} קישורים שנבדלים מהטקסט רק בצבע` : 'לא נמצאו קישורים שמסומנים רק בצבע',
+        els: bad
       };
     },
     viewportZoom(){
@@ -297,13 +488,13 @@ function runChecks(names) {
     },
     keyboardAccess(){
       // מדלגים על תוויות ועל עטיפות שיש בתוכן פקד רגיל
-      const n = [...document.querySelectorAll('body [onclick]')].filter(el =>
-        visible(el) && !el.matches(FOCUSABLE) && !el.closest('label, a[href], button') && !el.querySelector(FOCUSABLE)).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים לחיצים שלא נגישים במקלדת` : 'לא נמצאו אלמנטים עם onclick שלא נגישים במקלדת' };
+      const els = [...document.querySelectorAll('body [onclick]')].filter(el =>
+        visible(el) && !el.matches(FOCUSABLE) && !el.closest('label, a[href], button') && !el.querySelector(FOCUSABLE)), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים לחיצים שלא נגישים במקלדת` : 'לא נמצאו אלמנטים עם onclick שלא נגישים במקלדת', els };
     },
     tabindexOrder(){
-      const n = [...document.querySelectorAll('[tabindex]')].filter(el => visible(el) && el.tabIndex > 0).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים עם tabindex חיובי` : 'אין tabindex חיובי' };
+      const els = [...document.querySelectorAll('[tabindex]')].filter(el => visible(el) && el.tabIndex > 0), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים עם tabindex חיובי` : 'אין tabindex חיובי', els };
     },
     metaRefresh(){
       // 0 הוא הפניה מיידית, ומעל 20 שעות יש פטור
@@ -312,8 +503,8 @@ function runChecks(names) {
       return { pass: times.length === 0, detail: times.length ? `העמוד מתרענן או עובר אוטומטית אחרי ${times[0]} שניות` : 'אין רענון אוטומטי בתגית meta' };
     },
     movingContent(){
-      const n = [...document.querySelectorAll('marquee, blink')].filter(visible).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} תגיות marquee או blink` : 'אין תגיות marquee או blink' };
+      const els = [...document.querySelectorAll('marquee, blink')].filter(visible), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} תגיות marquee או blink` : 'אין תגיות marquee או blink', els };
     },
     skipLink(){
       const found = [...document.querySelectorAll('a[href*="#"]')].some(a => {
@@ -333,8 +524,8 @@ function runChecks(names) {
       };
     },
     emptyHeadings(){
-      const n = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(h => visible(h) && !accName(h)).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} כותרות ריקות` : 'אין כותרות ריקות' };
+      const els = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(h => visible(h) && !accName(h)), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} כותרות ריקות` : 'אין כותרות ריקות', els };
     },
     focusVisible(){
       const removes = [], adds = [];   // סלקטורים שמבטלים קו מתאר, וסלקטורים שנותנים סימון פוקוס
@@ -361,38 +552,39 @@ function runChecks(names) {
         const base = sel.replace(/::[\w-]+/g, '').replace(/:focus(-visible|-within)?/g, '').trim().replace(/^$|([>+~\s])$/, '$1*');
         try { return sel.includes(':focus-within') ? !!el.closest(base) : el.matches(base); } catch (e) { return false; }
       };
-      const n = [...document.querySelectorAll(FOCUSABLE)].filter(el =>
+      const els = [...document.querySelectorAll(FOCUSABLE)].filter(el =>
         visible(el) && !el.disabled && el.tabIndex >= 0 &&
         (el.style.outlineStyle === 'none' || removes.some(s => applies(el, s))) &&
-        !adds.some(s => applies(el, s))).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים בלי סימון פוקוס` : 'לא נמצא ביטול של סימון הפוקוס' };
+        !adds.some(s => applies(el, s))), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים בלי סימון פוקוס` : 'לא נמצא ביטול של סימון הפוקוס', els };
     },
     langParts(){
       const scripts = { he: /[\u0590-\u05FF]/g, ar: /[\u0600-\u06FF]/g, ru: /[\u0400-\u04FF]/g, en: /[A-Za-z\u00C0-\u024F]/g };
       // לכל שפה מוכרת – האותיות שלה
       const family = { he: 'he', iw: 'he', yi: 'he', ar: 'ar', fa: 'ar', ur: 'ar', ru: 'ru', uk: 'ru', bg: 'ru',
         en: 'en', fr: 'en', es: 'en', de: 'en', it: 'en', pt: 'en', nl: 'en', pl: 'en', ro: 'en', tr: 'en' };
-      const n = textNodes().filter(t => {
+      const nodes = textNodes().filter(t => {
         const holder = t.parentElement.closest('[lang]');
         const expected = holder && family[holder.getAttribute('lang').toLowerCase().split('-')[0]];
         if (!expected || t.data.trim().split(/\s+/).length < 5 || t.parentElement.closest('code, pre')) return false;
         const count = k => (t.data.match(scripts[k]) || []).length;
         const total = Object.keys(scripts).reduce((sum, k) => sum + count(k), 0);
         return total >= 15 && count(expected) / total < 0.2;
-      }).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} קטעים בשפה אחרת בלי lang מתאים` : 'לא נמצאו קטעים ארוכים בשפה שלא סומנה' };
+      }), n = nodes.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} קטעים בשפה אחרת בלי lang מתאים` : 'לא נמצאו קטעים ארוכים בשפה שלא סומנה',
+        els: nodes.map(t => t.parentElement) };
     },
     onFocusChange(){
-      const n = [...document.querySelectorAll('[onfocus]')].filter(el => {
+      const els = [...document.querySelectorAll('[onfocus]')].filter(el => {
         const code = el.getAttribute('onfocus');
         return visible(el) && (CONTEXT_CHANGE.test(code) || /\.blur\(/.test(code));
-      }).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים שגורמים לשינוי כשהם מקבלים פוקוס` : 'לא נמצא שינוי בעת קבלת פוקוס' };
+      }), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים שגורמים לשינוי כשהם מקבלים פוקוס` : 'לא נמצא שינוי בעת קבלת פוקוס', els };
     },
     onInputChange(){
-      const n = [...document.querySelectorAll('[onchange], [oninput]')].filter(el =>
-        visible(el) && CONTEXT_CHANGE.test(`${el.getAttribute('onchange')} ${el.getAttribute('oninput')}`)).length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} שדות שגורמים לשינוי אוטומטי כשמשנים ערך` : 'לא נמצא שינוי אוטומטי בעת קלט' };
+      const els = [...document.querySelectorAll('[onchange], [oninput]')].filter(el =>
+        visible(el) && CONTEXT_CHANGE.test(`${el.getAttribute('onchange')} ${el.getAttribute('oninput')}`)), n = els.length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} שדות שגורמים לשינוי אוטומטי כשמשנים ערך` : 'לא נמצא שינוי אוטומטי בעת קלט', els };
     },
     duplicateIds(){
       const count = {};
@@ -403,11 +595,78 @@ function runChecks(names) {
       const dups = Object.keys(count).filter(k => count[k] > 1);
       return {
         pass: dups.length === 0,
-        detail: dups.length ? `נמצאו ${dups.length} מזהים כפולים: ${dups.slice(0, 3).join(', ')}` : 'כל המזהים ייחודיים'
+        detail: dups.length ? `נמצאו ${dups.length} מזהים כפולים: ${dups.slice(0, 3).join(', ')}` : 'כל המזהים ייחודיים',
+        els: [...document.querySelectorAll('[id]')].filter(el => visible(el) && dups.includes('#' + el.id))
+      };
+    },
+    privacyNotice(){
+      const forms = personalForms();
+      // ההודעה צריכה להיות בטופס עצמו או באזור שסביבו, לא רק בקצה אחר של העמוד
+      const scope = box => box.tagName === 'FORM' && !box.parentElement.matches('body, main') ? box.parentElement : box;
+      const has = (box, re) => re.test(scope(box).innerText) || findLink(scope(box), re, true);
+      const bad = forms.filter(box => !has(box, PRIVACY) && !has(box, TERMS));
+      const termsOnly = forms.filter(box => !has(box, PRIVACY) && has(box, TERMS)).length;
+      return {
+        pass: bad.length === 0,
+        detail: (!forms.length ? 'לא נמצאו טפסים שאוספים מידע אישי'
+          : bad.length ? `נמצאו ${bad.length} מתוך ${forms.length} טפסים שאוספים מידע אישי בלי הודעת פרטיות`
+          : `ליד כל ${forms.length} הטפסים שאוספים מידע אישי יש הודעת פרטיות`)
+          + (termsOnly ? `; ליד ${termsOnly} מהם יש רק קישור לתקנון. צריך לוודא שהוא כולל את פרטי האיסוף` : ''),
+        els: bad
+      };
+    },
+    trackersPolicy(){
+      // בכוונה בלי סינון לפי תצוגה: סקריפטים ופיקסלים של מעקב לא מוצגים
+      const TRACKERS = {
+        'Google Analytics': /google-analytics\.com|googletagmanager\.com/,
+        'Google Ads': /doubleclick\.net|googleadservices\.com/,
+        'Meta Pixel': /connect\.facebook\.net|facebook\.com\/tr/,
+        'Hotjar': /hotjar\.com/,
+        'Microsoft Clarity': /clarity\.ms/,
+        'TikTok Pixel': /analytics\.tiktok\.com/,
+        'LinkedIn Insight': /snap\.licdn\.com|px\.ads\.linkedin\.com/,
+        'Taboola': /taboola\.com/,
+        'Outbrain': /outbrain\.com/
+      };
+      const urls = [...document.querySelectorAll('script[src], iframe[src], img[src]')].map(e => e.src)
+        .concat(performance.getEntriesByType('resource').map(e => e.name));
+      const found = Object.keys(TRACKERS).filter(name => urls.some(u => TRACKERS[name].test(u)));
+      // כמו בהצהרת נגישות, גם קישור מוסתר (למשל בתפריט סגור) נחשב
+      const policy = findLink(document, PRIVACY, false), terms = findLink(document, TERMS, false);
+      return {
+        pass: !found.length || policy || terms,
+        detail: !found.length ? 'לא נמצאו שירותי מעקב מוכרים'
+          : `נמצאו ${found.length} שירותי מעקב (${found.join(', ')})` + (policy ? ' ויש קישור למדיניות פרטיות'
+          : terms ? ' ויש רק קישור לתקנון או לתנאי שימוש. צריך לוודא שהם מתארים את המעקב' : ' בלי קישור למדיניות פרטיות')
+      };
+    },
+    secureTransfer(){
+      // טפסים עם מידע אישי או סיסמה
+      const boxes = new Set(personalForms());
+      for (const el of document.querySelectorAll('input[type="password"]')) if (visible(el)) boxes.add(el.form || document.body);
+      const bad = [...boxes].filter(box => insecure(location.href) ||
+        (box.tagName === 'FORM' && insecure(box.getAttribute('action') ? box.action : location.href)));
+      return {
+        pass: bad.length === 0,
+        detail: !boxes.size ? 'לא נמצאו טפסים שאוספים מידע אישי'
+          : bad.length ? `נמצאו ${bad.length} טפסים שנשלחים בחיבור לא מוצפן (http)`
+          : `אף אחד מ-${boxes.size} הטפסים עם מידע אישי לא נשלח ב-http`,
+        els: bad
       };
     }
   }
-  const out = {};
-  for (const name of names) out[name] = checks[name] ? checks[name]() : null;
+  // els: האלמנטים שהבדיקה מצאה. אי אפשר להחזיר אותם לחלון התוסף, אז מחזירים רק את מספרם,
+  // ושומרים אותם בעולם המבודד של התוסף. highlight מוצאת אותם שם, והאתר עצמו לא רואה אותם
+  const out = {}, found = {};
+  for (const name of names) {
+    const r = checks[name] ? checks[name]() : null;
+    if (r && r.els) {
+      found[name] = [...new Set(r.els)].filter(el => el && el !== document.body && el !== document.documentElement);
+      r.marked = found[name].length;
+      delete r.els;
+    }
+    out[name] = r;
+  }
+  window.__legalcheck = found;
   return out;
 }

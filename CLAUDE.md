@@ -1,34 +1,46 @@
 # LegalCheck
 
-Chrome extension (Manifest V3) for a cyber law course project. It scans the open page for compliance with the Israeli accessibility rules: regulation 35א, plus ת"י 5568, which is based on WCAG 2.0 AA. Everything runs locally in the browser.
+Chrome extension (Manifest V3) for a cyber law course project. It scans the open page for possible violations of Israeli law, grouped by legal area:
+
+- **נגישות**: regulation 35א, plus ת"י 5568, which is based on WCAG 2.0 AA.
+- **פרטיות**: חוק הגנת הפרטיות (section 11 after amendment 13, sections 13-14) and the 2017 data security regulations.
+
+Spam (חוק התקשורת 30א) and consumer protection (חוק הגנת הצרכן 14ג) are planned. Everything runs locally in the browser.
 
 ## Files
 
 | Path | What it is |
 |---|---|
 | `extension/` | The extension. This is the folder to load in Chrome |
-| `extension/rules.json` | All criteria from the official form, plus 35ה (accessibility statement) |
-| `extension/popup.js` | Popup logic, and `runChecks(names)`, which is injected into the page |
-| `demo-site/a11y-bad.html` | One deliberate violation per check |
-| `demo-site/a11y-good.html` | Valid version, plus edge cases that must not raise false alarms |
-| `demo-site/run-checks.js` | Runs every check on both demo pages |
+| `extension/rules.json` | All rules: every accessibility criterion from the official form plus 35ה, then the privacy rules |
+| `extension/popup.js` | Popup logic, plus two functions injected into the page: `runChecks(names)` and `highlight(name, label)` |
+| `extension/popup.css` | Popup styles. Colors are CSS variables in `:root` |
+| `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`) |
+| `demo-site/<prefix>-good.html` | Valid version, plus edge cases that must not raise false alarms |
+| `demo-site/run-checks.js` | Runs every check on its area's two demo pages. Area → prefix is the `PAGES` map |
 | `docs/*.xlsx` | The commission's form, sheet "בדיקת נגישות לאינטרנט" |
 | `init_project/` | Early prototype, not used by the extension |
 
 ## How it works
 
 1. The popup loads `rules.json` and collects the `check` names.
-2. `chrome.scripting.executeScript` runs `runChecks(names)` in the page. It returns `{ checkName: { pass, detail } }`.
-3. The popup loops over the rules and shows ✅ or ❌, with an expandable "בדיקה חלקית" note. Manual criteria are in an expandable list at the end.
+2. `chrome.scripting.executeScript` runs `runChecks(names)` in the page. It returns `{ checkName: { pass, detail, marked? } }`. A check that flags specific elements also returns them as `els`. The wrapper at the end of `runChecks` keeps them in `window.__legalcheck` and replaces them with `marked`, their count. `window.__legalcheck` lives in the extension's isolated world, so the site cannot see it.
+3. The popup loops over the rules and sorts each one into its area's failed or passed list, or the manual list. It shows a summary line, then a section per area: failures first, passed checks folded. Manual criteria are folded at the end. Each row expands to show `law`, `description` and the `partial` or `manual` note.
+4. The failure count goes on the extension icon for that tab (`chrome.action.setBadgeText`), or ✓ if nothing failed.
+5. A failed row with `marked > 0` has a "סמן בעמוד" button. It runs `highlight(check, label)`, which draws outlines over the elements in a closed shadow DOM attached to `<html>` and scrolls to the first one. A second click, Esc, or a new scan clears it. Only one check is highlighted at a time.
 
-Each rule has `id, name, level, law, description, check`, and exactly one of:
+Each rule has `id, area, name, level, law, description, check`, and exactly one of:
 - `partial`: `check` is a function name, and `partial` says in Hebrew what it does not cover.
 - `manual`: `check` is `null`, and `manual` says in Hebrew why it cannot be automated.
 
-## Coverage: 38 rules
+Rule ids: accessibility uses the criterion number. Other areas use a Hebrew letter and a running number (`פ1`, later `ס1` for spam, `צ1` for consumer protection), and the exact section goes in `law`.
+
+## Coverage: 43 rules
 
 - **Fully automatic: 0.** Human judgment is always needed, so a ✅ does not prove compliance.
-- **Partial: 28**
+- **Partial: 31**
+
+### נגישות: 28 partial, 10 manual
 
 | Rule | Check | Rule | Check |
 |---|---|---|---|
@@ -49,10 +61,23 @@ Each rule has `id, name, level, law, description, check`, and exactly one of:
 
 - **Manual: 10.** 1.2.5, 1.3.2, 1.3.3, 1.4.5, 2.1.2, 2.3.1, 3.2.3, 3.2.4, 3.3.1 (includes 3.3.3), 3.3.4
 
+### פרטיות: 3 partial, 2 manual
+
+| Rule | Check | What it checks |
+|---|---|---|
+| פ1 | `privacyNotice` | Forms that collect personal data have privacy (or terms) text or a link in the form or its surrounding area. Login forms are exempt |
+| פ2 | `trackersPolicy` | Known trackers on the page require a privacy (or terms) link |
+| פ3 | `secureTransfer` | Forms with personal data or a password are not sent over http. localhost is exempt |
+
+- **Manual: 2.** פ4 (content of the notice), פ5 (right of access and correction)
+- A terms-only link (תקנון, תנאי שימוש) passes, but `detail` asks to confirm that it covers privacy.
+
 ## Constraints
 
-- `runChecks` must be self-contained, because Chrome serializes it. Shared helpers (`visible`, `accName`, `background`, `contrastRatio`...) go inside it, above `checks`.
-- Check only displayed elements, using `visible(el)`. Exceptions: `autoplayAudio`, because hidden players are still heard, and checks on `<meta>`, `lang` or the title. `accStatement` also accepts a hidden link.
+- `runChecks` and `highlight` must be self-contained, because Chrome serializes them. `highlight` must stay above `runChecks` in the file, because the runner slices them apart.
+- A check that flags specific elements returns them in `els`, with the same filter as its count. Page-level checks (title, lang, meta, links that should exist) return no `els`.
+- Shared helpers (`visible`, `accName`, `background`, `contrastRatio`...) go inside `runChecks`, above `checks`.
+- Check only displayed elements, using `visible(el)`. Exceptions: `autoplayAudio`, because hidden players are still heard, and checks on `<meta>`, `lang` or the title. `accStatement` and `trackersPolicy` also accept a hidden link, and `trackersPolicy` reads tracker scripts and network entries, which are never displayed.
 - No external libraries, no data sent anywhere, no permissions beyond `activeTab` and `scripting`.
 - User-facing text and code comments are in Hebrew. `detail` includes a count when there is one.
 - Keep the structure of the rules loop in `popup.js`.
@@ -68,22 +93,22 @@ npm i --no-save playwright-core   # once; do not commit node_modules
 node demo-site/run-checks.js
 ```
 
-Every check must fail on the bad page and pass on the good page. Expected last line: `28/28 בדיקות התנהגו כמצופה`, exit code 0. This tests `runChecks`, not the popup UI.
+Every check must fail on its area's bad page and pass on its good page. Expected last line: `31/31 בדיקות התנהגו כמצופה`, exit code 0. This tests `runChecks`, not the popup UI. The runner blocks all http(s) requests, so the tracker tags in the demo pages never load. It also requires that a failing check with `els` marks at least one element, and that `highlight` runs on each of them and returns a number. A hidden element, such as an autoplay player with no controls, is marked but not drawn.
 
 ### In Chrome
 
 1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and choose `extension/`.
 2. To scan the demo pages, either turn on "Allow access to file URLs" for the extension, or run `python3 -m http.server 8000` and open `http://localhost:8000/demo-site/a11y-bad.html`.
-3. Open the popup and click "סרוק את האתר". Expect 28 ❌ on the bad page, 28 ✅ on the good page, and 10 manual criteria on both.
+3. Open the popup and click "סרוק את האתר". On `a11y-bad.html` expect 28 ❌ under נגישות, on `a11y-good.html` 28 ✅, and 12 manual criteria on both. On `privacy-bad.html` expect 3 ❌ under פרטיות, and on `privacy-good.html` 3 ✅. Opened in Chrome, the privacy demo pages do load the Google tag with a fake id.
 4. After editing the extension, click its reload button in `chrome://extensions`.
 
 Chrome blocks scanning on `chrome://` pages and the Chrome Web Store.
 
 ## Adding or changing a check
 
-1. Add a violation to `a11y-bad.html`, and a valid version with edge cases to `a11y-good.html`.
+1. Add a violation to the area's bad page, and a valid version with edge cases to its good page. For a new area, set `area` on its rules, create a new pair of pages and add them to `PAGES` in `run-checks.js`.
 2. In `rules.json`, set `check` and `partial`, and remove `manual`.
 3. Run the script and confirm that the new check fails.
 4. Add the function to `checks` in `runChecks`, returning `{ pass, detail }`. Run again until everything passes.
 5. Try a few real sites to look for false alarms.
-6. Commit separately, with the criterion number in the message, e.g. `1.4.3: add contrast check`.
+6. Commit separately, with the rule id in the message, e.g. `1.4.3: add contrast check` or `פ1: add privacy notice check`.

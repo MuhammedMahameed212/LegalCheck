@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- עמוד דמו עם הפרה מכוונת לכל בדיקת פרטיות של LegalCheck -->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>חנות לדוגמה – צור קשר</title>
+  <!-- פ2: שירות מעקב, ואין בעמוד קישור למדיניות פרטיות -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
+  <style>body { font-family: Arial; }</style>
+</head>
+<body>
+  <h1>צור קשר</h1>
+
+  <!-- פ1: טופס שאוסף שם, טלפון ודוא"ל בלי הודעה על פרטיות -->
+  <!-- פ3: הטופס נשלח בחיבור לא מוצפן (http) -->
+  <form action="http://example.com/contact" method="post">
+    <p><label>שם מלא <input name="fullname"></label></p>
+    <p><label>טלפון <input type="tel" name="phone"></label></p>
+    <p><label>דוא"ל <input type="email" name="email"></label></p>
+    <p><label>הודעה <textarea name="message"></textarea></label></p>
+    <button>שליחה</button>
+  </form>
+</body>
+</html>
