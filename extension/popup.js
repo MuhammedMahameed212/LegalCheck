@@ -145,6 +145,18 @@ function ruleItem(rule, r) {
   const more = el('div', 'more');
   if (r && !r.pass && r.marked) more.append(showButton(rule, r.marked));
   more.append(el('p', 'law', rule.law), el('p', 'desc', rule.description));
+  // כשלים מתועדים של W3C שהבדיקה מבוססת עליהם, עם קישור לכל אחד
+  if (rule.failures) {
+    const p = el('p', 'w3c', 'כשלים מתועדים של W3C: ');
+    rule.failures.forEach((f, i) => {
+      const a = el('a', null, f);
+      a.href = `https://www.w3.org/WAI/WCAG22/Techniques/failures/${f}`;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      p.append(i ? ', ' : '', a);
+    });
+    more.append(p);
+  }
   if (rule.partial) {
     const p = el('p', 'partial');
     p.append(el('strong', null, 'בדיקה חלקית: '), rule.partial);
@@ -341,8 +353,37 @@ function runChecks(names) {
   });
   const checks = {
     imgAlt() {
-      const els = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')), n = els.length;
-      return { pass: n === 0, detail: n ? `נמצאו ${n} תמונות בלי alt` : 'לכל התמונות יש alt', els };
+      const imgs = [...document.querySelectorAll('img')].filter(visible);
+      // F65: תמונה בלי alt
+      const missing = imgs.filter(img => !img.hasAttribute('alt'));
+      // F30: alt שהוא שם קובץ או מילת מילוי, ולא תיאור
+      const FILLER = /^(\S+\.(jpe?g|png|gif|svg|webp|bmp|tiff?)|(img|image|dsc|photo|screenshot)[-_ ]?\d+|image|img|picture|photo|graphic|placeholder|תמונה|צילום|איור)$/i;
+      const filler = imgs.filter(img => FILLER.test((img.getAttribute('alt') || '').trim()));
+      // F39: תמונה דקורטיבית (מרווח, קו) עם alt שאינו ריק. צריך alt="".
+      // לא לפי גודל: תמונות שנטענות בעצלות הן פיקסל אחד עד שהן נטענות, וה-alt שלהן נכון
+      const SPACER = /^(spacer|space|blank|transparent|pixel|dot|line|separator|filler|decoration|[*_\-.|])$/i;
+      const decorative = imgs.filter(img => SPACER.test((img.getAttribute('alt') || '').trim()));
+      // F65: אזור במפת תמונה בלי alt, במפה של תמונה מוצגת
+      const maps = imgs.filter(img => img.useMap).map(img => document.querySelector(`map[name="${CSS.escape(img.useMap.replace(/^#/, ''))}"]`)).filter(Boolean);
+      const areas = maps.flatMap(m => [...m.querySelectorAll('area[href]')]).filter(a => !a.hasAttribute('alt'));
+      // מולטימדיה משובצת (שורה ראשונה של 1.1.1 בטופס): role="img", object ו-embed בלי חלופה טקסטואלית
+      const embedded = [...document.querySelectorAll('[role="img"], object, embed')].filter(el =>
+        visible(el) && el.offsetWidth > 1 && el.offsetHeight > 1 && !el.closest('a, button') &&
+        !(el.tagName === 'OBJECT' ? accName(el) || el.textContent.trim() : accName(el)));
+
+      const problems = [];
+      if (missing.length) problems.push(`נמצאו ${missing.length} תמונות בלי alt`);
+      if (filler.length) problems.push(`נמצאו ${filler.length} תמונות שה-alt שלהן הוא שם קובץ או מילת מילוי`);
+      if (decorative.length) problems.push(`נמצאו ${decorative.length} תמונות דקורטיביות עם alt שאינו ריק`);
+      if (areas.length) problems.push(`נמצאו ${areas.length} אזורים במפת תמונה בלי alt`);
+      if (embedded.length) problems.push(`נמצאו ${embedded.length} רכיבי מולטימדיה משובצים בלי חלופה טקסטואלית`);
+      // אזור במפה אין לו מסגרת משלו, אז מסמנים את התמונה של המפה
+      const mapImg = a => imgs.find(img => img.useMap && img.useMap.replace(/^#/, '') === a.parentElement.name);
+      return {
+        pass: problems.length === 0,
+        detail: problems.length ? problems.join('; ') : `${imgs.length} תמונות, לכולן יש alt מתאים`,
+        els: missing.concat(filler, decorative, areas.map(mapImg).filter(Boolean), embedded)
+      };
     },
     pageLang() {
       const lang = document.documentElement.getAttribute('lang');

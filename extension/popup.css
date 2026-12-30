@@ -168,6 +168,8 @@ details[open] > summary::after { transform: rotate(-45deg); }
 .law { font-weight: 600; }
 .desc { color: var(--muted); }
 .partial { padding: 8px 10px; border-radius: 6px; background: var(--note-bg); color: var(--note); }
+.w3c { font-size: 12px; color: var(--muted); }
+.w3c a { color: var(--focus); font-variant-numeric: tabular-nums; }
 
 /* רשימה מקופלת: בדיקות שעברו וקריטריונים ידניים */
 .fold { border-top: 1px solid var(--line); }
