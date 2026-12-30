@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- הגרסה התקינה של spam-bad.html. כוללת גם מקרי קצה תקינים, כדי לוודא שאין התראות שווא -->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>חנות לדוגמה – הרשמה</title>
+  <style>
+    body { font-family: Arial; }
+    .fancy input { position: absolute; opacity: 0; }   /* תיבה מעוצבת: הקלט שקוף והתווית מוצגת */
+  </style>
+</head>
+<body>
+  <main>
+    <h1>הרשמה לאתר</h1>
+
+    <form action="register" method="post">
+      <p><label>שם מלא <input name="fullname"></label></p>
+      <p><label>דוא"ל <input type="email" name="email"></label></p>
+      <p><label>סיסמה <input type="password" name="password"></label></p>
+
+      <!-- ס1, ס2: הסכמה לדיוור נפרדת, לא מסומנת מראש ולא חובה -->
+      <p><label><input type="checkbox" name="ads"> אני רוצה לקבל עדכונים על מבצעים והטבות</label></p>
+      <!-- התקנון חובה, אבל בלי דיוור -->
+      <p><label><input type="checkbox" name="terms" required> קראתי את התקנון ואני מסכים לו</label></p>
+
+      <!-- מקרה קצה: תיבת דיוור שמזכירה את מדיניות הפרטיות, בלי הסכמה לתקנון -->
+      <p><label><input type="checkbox" name="sms"> אשמח לקבל מבצעים במסרון. אפשר להסיר את עצמך בכל עת, כמפורט במדיניות הפרטיות</label></p>
+      <!-- מקרה קצה: תיבה מסומנת מראש שאינה שיווקית -->
+      <p><label><input type="checkbox" name="remember" checked> זכור אותי במחשב הזה</label></p>
+      <!-- מקרה קצה: הודעה על ההזמנה עצמה היא לא פרסומת -->
+      <p><label><input type="checkbox" name="receipt" checked> שלחו לי אישור הזמנה במייל</label></p>
+
+      <button>הרשמה</button>
+    </form>
+
+    <!-- מקרה קצה: תיבה מעוצבת, לא מסומנת. הקלט שקוף, אבל עדיין נבדק -->
+    <form action="club" method="post">
+      <h2>מועדון לקוחות</h2>
+      <p><label>טלפון <input type="tel" name="phone"></label></p>
+      <p class="fancy"><label><input type="checkbox" name="sms"> אשמח לקבל הטבות במסרון</label></p>
+      <button>הצטרפות</button>
+    </form>
+  </main>
+
+  <footer>
+    <!-- מקרה קצה: הרשמה לניוזלטר. המטרה של הטופס היא דיוור, אז ההרשמה עצמה היא ההסכמה -->
+    <form action="subscribe" method="post">
+      <label>דוא"ל <input type="email" name="newsletter"></label>
+      <button>הרשמה לניוזלטר</button>
+      <p>בהרשמה אני מאשר/ת קבלת דיוור פרסומי. אפשר להסיר את עצמך בכל עת.</p>
+    </form>
+  </footer>
+</body>
+</html>

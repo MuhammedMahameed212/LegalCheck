@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- עמוד דמו עם הפרה מכוונת לכל בדיקת ספאם של LegalCheck -->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>חנות לדוגמה – הרשמה</title>
+  <style>body { font-family: Arial; }</style>
+</head>
+<body>
+  <h1>הרשמה לאתר</h1>
+
+  <form action="register" method="post">
+    <p><label>שם מלא <input name="fullname"></label></p>
+    <p><label>דוא"ל <input type="email" name="email"></label></p>
+    <p><label>סיסמה <input type="password" name="password"></label></p>
+
+    <!-- ס1: תיבת הסכמה לדיוור שמסומנת מראש -->
+    <p><label><input type="checkbox" name="ads" checked> אני רוצה לקבל עדכונים על מבצעים והטבות</label></p>
+
+    <!-- ס2: הסכמה לדיוור כתנאי להרשמה, ביחד עם התקנון -->
+    <p><label><input type="checkbox" name="terms" required> קראתי את התקנון ואני מסכים לקבל דיוור פרסומי</label></p>
+
+    <!-- ס2: תיבה אחת, לא חובה, לתקנון ולדיוור ביחד -->
+    <p><label><input type="checkbox" name="both"> אני מאשר את תנאי השימוש ומסכים לקבל הטבות במייל</label></p>
+
+    <button>הרשמה</button>
+  </form>
+
+  <!-- ס2: טופס יצירת קשר שבו שליחת הטופס נחשבת להסכמה לדיוור -->
+  <h2>השאירו פרטים ונחזור אליכם</h2>
+  <form action="lead" method="post">
+    <p><label>שם <input name="name"></label></p>
+    <p><label>טלפון <input type="tel" name="phone"></label></p>
+    <button>שליחה</button>
+    <p>בשליחת הטופס אני מאשר/ת קבלת דיוור פרסומי מהחברה.</p>
+  </form>
+</body>
+</html>
