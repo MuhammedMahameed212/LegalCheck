@@ -18,6 +18,7 @@ Chrome extension (Manifest V3) for a cyber law course project. It scans the open
 | `extension/popup.css` | Popup styles. Colors are CSS variables in `:root` |
 | `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`, `spam`, `consumer`) |
 | `demo-site/<prefix>-good.html` | Valid version, plus edge cases that must not raise false alarms |
+| `demo-site/demo.css` | Shared look for the demo pages, loaded before each page's own `<style>` so the deliberate violations still win. No `:focus` rules and no low-contrast colors, so it never changes a check's result. The label bar comes from `data-demo` on `<body>` via `::before`, so checks don't see it as text |
 | `demo-site/run-checks.js` | Runs every check on its area's two demo pages. Area → prefix is the `PAGES` map |
 | `docs/LegalCheck-summary.md` | Hebrew summary for the course: every rule, real-site results, points to verify, and all sources. Its rule tables were generated from `rules.json`, so update it when rules change |
 | `docs/*.xlsx` | The commission's form, sheet "בדיקת נגישות לאינטרנט" |
