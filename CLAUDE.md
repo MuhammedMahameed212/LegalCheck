@@ -14,6 +14,7 @@ Spam (חוק התקשורת 30א) and consumer protection (חוק הגנת הצ�
 | `extension/` | The extension. This is the folder to load in Chrome |
 | `extension/rules.json` | All rules: every accessibility criterion from the official form plus 35ה, then the privacy rules |
 | `extension/popup.js` | Popup logic, and `runChecks(names)`, which is injected into the page |
+| `extension/popup.css` | Popup styles. Colors are CSS variables in `:root` |
 | `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`) |
 | `demo-site/<prefix>-good.html` | Valid version, plus edge cases that must not raise false alarms |
 | `demo-site/run-checks.js` | Runs every check on its area's two demo pages. Area → prefix is the `PAGES` map |
@@ -24,7 +25,7 @@ Spam (חוק התקשורת 30א) and consumer protection (חוק הגנת הצ�
 
 1. The popup loads `rules.json` and collects the `check` names.
 2. `chrome.scripting.executeScript` runs `runChecks(names)` in the page. It returns `{ checkName: { pass, detail } }`.
-3. The popup loops over the rules and shows ✅ or ❌, with a heading whenever `area` changes and an expandable "בדיקה חלקית" note. Manual criteria are in an expandable list at the end.
+3. The popup loops over the rules and sorts each one into its area's failed or passed list, or the manual list. It shows a summary line, then a section per area: failures first, passed checks folded. Manual criteria are folded at the end. Each row expands to show `law`, `description` and the `partial` or `manual` note.
 
 Each rule has `id, area, name, level, law, description, check`, and exactly one of:
 - `partial`: `check` is a function name, and `partial` says in Hebrew what it does not cover.

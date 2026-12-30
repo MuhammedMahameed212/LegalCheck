@@ -1,8 +1,19 @@
 // LegalCheck – סריקה משפטית לפי מאגר הכללים (rules.json)
 
+const $ = id => document.getElementById(id);
+
+// מציגים את האתר שייסרק כבר בפתיחת החלון
+chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+  try { if (/^https?:/.test(tab.url)) $('site').textContent = new URL(tab.url).hostname; } catch (e) { /* נשארים עם הטקסט הרגיל */ }
+});
+
 document.getElementById('scan').addEventListener('click', async () => {
-  const out = document.getElementById('results');
-  out.textContent = 'סורק…';
+  const out = $('results'), status = $('status'), button = $('scan');
+  button.disabled = true;
+  button.textContent = 'סורק…';
+  status.textContent = '';
+  status.className = 'status';
+  out.replaceChildren();
 
   // 1. טוענים את מאגר הכללים מהקובץ
   const rules = await (await fetch('rules.json')).json();
@@ -18,49 +29,106 @@ document.getElementById('scan').addEventListener('click', async () => {
       args: [names]
     });
   } catch (e) {
-    out.textContent = 'אי אפשר לסרוק את העמוד הזה. נסו אתר רגיל.';
+    status.textContent = 'אי אפשר לסרוק את העמוד הזה. Chrome לא מאפשר לסרוק דפי chrome:// ואת חנות התוספים. פתחו אתר רגיל ונסו שוב.';
+    status.className = 'status error';
+    button.disabled = false;
+    button.textContent = 'סרוק את האתר';
     return;
   }
 
-  // 3. לולאה על כל סעיפי המאגר
-  out.innerHTML = '';
-  let manual = 0, area = null;
+  // 3. לולאה על כל סעיפי המאגר: כל כלל נכנס לרשימת הבעיות או התקינים של התחום שלו
+  const areas = new Map(), manual = [];
   for (const rule of rules) {
     const r = rule.check ? results[rule.check] : null;
-    if (!r) { manual++; continue; }        // אין בדיקה אוטומטית → בדיקה ידנית
-    if (rule.area !== area) {              // כותרת לכל תחום משפטי
-      area = rule.area;
-      const h = document.createElement('li');
-      h.className = 'area';
-      h.textContent = area;
-      out.appendChild(h);
-    }
-    const li = document.createElement('li');
-    li.textContent = `${r.pass ? '✅' : '❌'} ${rule.id} ${rule.name}: ${r.detail}`;
-    li.title = rule.law;                    // מעבר עכבר מציג את הבסיס החוקי
-    if (rule.partial) li.appendChild(note('בדיקה חלקית', rule.partial));
-    out.appendChild(li);
+    if (!r) { manual.push(ruleItem(rule, null)); continue; }   // אין בדיקה אוטומטית → בדיקה ידנית
+    if (!areas.has(rule.area)) areas.set(rule.area, { fail: [], pass: [] });
+    areas.get(rule.area)[r.pass ? 'pass' : 'fail'].push(ruleItem(rule, r));
   }
-  const li = document.createElement('li');
-  // רשימה נפתחת של הקריטריונים הידניים, עם ההסבר לכל אחד
-  const list = document.createElement('ul');
-  for (const rule of rules.filter(r => !r.check || !results[r.check])) {
-    const item = document.createElement('li');
-    item.textContent = `${rule.area}, ${rule.id} ${rule.name}: ${rule.manual || 'הבדיקה האוטומטית לא רצה'}`;
-    item.title = rule.law;
-    list.appendChild(item);
+
+  // 4. סיכום, ואחריו תחום אחרי תחום: קודם הבעיות, והבדיקות שעברו מקופלות
+  const all = [...areas.values()];
+  const fails = all.reduce((n, a) => n + a.fail.length, 0);
+  const checked = all.reduce((n, a) => n + a.fail.length + a.pass.length, 0);
+  const verdict = el('section', fails ? 'verdict' : 'verdict clean');
+  verdict.append(
+    el('p', 'verdict-title', fails ? count(fails, 'בעיה אפשרית אחת', 'בעיות אפשריות', 'נמצאה', 'נמצאו') : 'לא נמצאו בעיות בבדיקה האוטומטית'),
+    el('p', 'verdict-sub', `${checked} בדיקות אוטומטיות ב-${areas.size} תחומים. ${count(manual.length, 'קריטריון אחד דורש', 'קריטריונים דורשים')} בדיקה ידנית.`));
+  out.append(verdict);
+
+  for (const [area, { fail, pass }] of areas) {
+    const section = el('section', 'area');
+    const h2 = el('h2');
+    h2.append(el('span', null, area),
+      el('span', fail.length ? 'tally' : 'tally ok', fail.length ? count(fail.length, 'בעיה אחת', 'בעיות') : 'לא נמצאו בעיות'));
+    section.append(h2);
+    if (fail.length) section.append(list(fail));
+    if (pass.length) section.append(fold(count(pass.length, 'בדיקה אחת עברה', 'בדיקות עברו'), list(pass)));
+    out.append(section);
   }
-  li.appendChild(note(`ℹ️ ${manual} קריטריונים נוספים דורשים בדיקה ידנית`, list));
-  out.appendChild(li);
+  if (manual.length) {
+    const box = fold(count(manual.length, 'קריטריון אחד לבדיקה ידנית', 'קריטריונים לבדיקה ידנית'), list(manual));
+    box.classList.add('manual-all');
+    out.append(box);
+  }
+
+  button.disabled = false;
+  button.textContent = 'סרוק שוב';
+  verdict.scrollIntoView({ block: 'nearest' });
 });
 
-// שורה שנפתחת בלחיצה או במקלדת: כותרת קצרה, ובתוכה טקסט או רשימה
-function note(title, content) {
-  const details = document.createElement('details');
-  const summary = document.createElement('summary');
-  summary.textContent = title;
-  details.append(summary, content);
+// אלמנט עם מחלקה וטקסט
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// מספר עם שם עצם בעברית: "בעיה אחת" או "3 בעיות". אפשר להוסיף פועל לפני המספר
+function count(n, one, many, verbOne = '', verbMany = '') {
+  return n === 1 ? `${verbOne} ${one}`.trim() : `${verbMany} ${n} ${many}`.trim();
+}
+
+function list(items) {
+  const ul = el('ul', 'rules');
+  ul.append(...items);
+  return ul;
+}
+
+// רשימה מקופלת שנפתחת בלחיצה או במקלדת
+function fold(title, content) {
+  const details = el('details', 'fold');
+  details.append(el('summary', null, title), content);
   return details;
+}
+
+// שורה של כלל: בשורה הסגורה התוצאה, ובפתוחה הבסיס החוקי, הדרישה ומה הבדיקה לא מכסה
+function ruleItem(rule, r) {
+  const state = !r ? 'manual' : r.pass ? 'pass' : 'fail';
+  const li = el('li', `rule ${state}`);
+  const details = el('details');
+  const summary = el('summary');
+  summary.append(
+    el('span', 'icon', { pass: '✓', fail: '✕', manual: '?' }[state]),
+    el('span', 'sr-only', { pass: 'עבר: ', fail: 'נכשל: ', manual: 'בדיקה ידנית: ' }[state]),
+    el('span', 'name', rule.name),
+    el('span', 'id', rule.id),
+    el('span', 'detail', r ? r.detail : rule.area));
+  const more = el('div', 'more');
+  more.append(el('p', 'law', rule.law), el('p', 'desc', rule.description));
+  if (rule.partial) {
+    const p = el('p', 'partial');
+    p.append(el('strong', null, 'בדיקה חלקית: '), rule.partial);
+    more.append(p);
+  }
+  if (rule.manual) {
+    const p = el('p', 'partial');
+    p.append(el('strong', null, 'למה ידני: '), rule.manual);
+    more.append(p);
+  }
+  details.append(summary, more);
+  li.append(details);
+  return li;
 }
 
 // הפונקציה הזו רצה בתוך העמוד. כל בדיקה חדשה מתווספת כאן, עם אותו שם כמו בשדה check ב-rules.json
