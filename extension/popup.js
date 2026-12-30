@@ -1,4 +1,4 @@
-// LegalCheck – סריקת נגישות לפי מאגר הכללים (rules.json)
+// LegalCheck – סריקה משפטית לפי מאגר הכללים (rules.json)
 
 document.getElementById('scan').addEventListener('click', async () => {
   const out = document.getElementById('results');
@@ -24,10 +24,17 @@ document.getElementById('scan').addEventListener('click', async () => {
 
   // 3. לולאה על כל סעיפי המאגר
   out.innerHTML = '';
-  let manual = 0;
+  let manual = 0, area = null;
   for (const rule of rules) {
     const r = rule.check ? results[rule.check] : null;
     if (!r) { manual++; continue; }        // אין בדיקה אוטומטית → בדיקה ידנית
+    if (rule.area !== area) {              // כותרת לכל תחום משפטי
+      area = rule.area;
+      const h = document.createElement('li');
+      h.className = 'area';
+      h.textContent = area;
+      out.appendChild(h);
+    }
     const li = document.createElement('li');
     li.textContent = `${r.pass ? '✅' : '❌'} ${rule.id} ${rule.name}: ${r.detail}`;
     li.title = rule.law;                    // מעבר עכבר מציג את הבסיס החוקי
@@ -39,7 +46,7 @@ document.getElementById('scan').addEventListener('click', async () => {
   const list = document.createElement('ul');
   for (const rule of rules.filter(r => !r.check || !results[r.check])) {
     const item = document.createElement('li');
-    item.textContent = `${rule.id} ${rule.name}: ${rule.manual || 'הבדיקה האוטומטית לא רצה'}`;
+    item.textContent = `${rule.area}, ${rule.id} ${rule.name}: ${rule.manual || 'הבדיקה האוטומטית לא רצה'}`;
     item.title = rule.law;
     list.appendChild(item);
   }
