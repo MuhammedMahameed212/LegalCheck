@@ -1,0 +1,413 @@
+// LegalCheck – סריקת נגישות לפי מאגר הכללים (rules.json)
+
+document.getElementById('scan').addEventListener('click', async () => {
+  const out = document.getElementById('results');
+  out.textContent = 'סורק…';
+
+  // 1. טוענים את מאגר הכללים מהקובץ
+  const rules = await (await fetch('rules.json')).json();
+
+  // 2. מריצים בעמוד את כל הבדיקות האוטומטיות שמופיעות במאגר
+  const names = rules.filter(r => r.check).map(r => r.check);
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  let results;
+  try {
+    [{ result: results }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: runChecks,
+      args: [names]
+    });
+  } catch (e) {
+    out.textContent = 'אי אפשר לסרוק את העמוד הזה. נסו אתר רגיל.';
+    return;
+  }
+
+  // 3. לולאה על כל סעיפי המאגר
+  out.innerHTML = '';
+  let manual = 0;
+  for (const rule of rules) {
+    const r = rule.check ? results[rule.check] : null;
+    if (!r) { manual++; continue; }        // אין בדיקה אוטומטית → בדיקה ידנית
+    const li = document.createElement('li');
+    li.textContent = `${r.pass ? '✅' : '❌'} ${rule.id} ${rule.name}: ${r.detail}`;
+    li.title = rule.law;                    // מעבר עכבר מציג את הבסיס החוקי
+    if (rule.partial) li.appendChild(note('בדיקה חלקית', rule.partial));
+    out.appendChild(li);
+  }
+  const li = document.createElement('li');
+  // רשימה נפתחת של הקריטריונים הידניים, עם ההסבר לכל אחד
+  const list = document.createElement('ul');
+  for (const rule of rules.filter(r => !r.check || !results[r.check])) {
+    const item = document.createElement('li');
+    item.textContent = `${rule.id} ${rule.name}: ${rule.manual || 'הבדיקה האוטומטית לא רצה'}`;
+    item.title = rule.law;
+    list.appendChild(item);
+  }
+  li.appendChild(note(`ℹ️ ${manual} קריטריונים נוספים דורשים בדיקה ידנית`, list));
+  out.appendChild(li);
+});
+
+// שורה שנפתחת בלחיצה או במקלדת: כותרת קצרה, ובתוכה טקסט או רשימה
+function note(title, content) {
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = title;
+  details.append(summary, content);
+  return details;
+}
+
+// הפונקציה הזו רצה בתוך העמוד. כל בדיקה חדשה מתווספת כאן, עם אותו שם כמו בשדה check ב-rules.json
+function runChecks(names) {
+  // האלמנט מוצג על המסך
+  const visible = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+  // השם הנגיש של אלמנט (קירוב): aria, title, טקסט, alt או כותרת של svg
+  const accName = el => {
+    const refs = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)
+      .map(id => (document.getElementById(id) || {}).textContent || '').join(' ');
+    const img = [...el.querySelectorAll('img[alt]')].map(i => i.alt).join(' ');
+    const svg = [...el.querySelectorAll('svg title')].map(t => t.textContent).join(' ');
+    return [refs, el.getAttribute('aria-label'), el.title, el.innerText, img, svg].join(' ').trim();
+  };
+  // יש בעמוד קישור, כפתור או כותרת של תמליל
+  const hasTranscript = () => [...document.querySelectorAll('a, button, summary, h1, h2, h3, h4, h5, h6')]
+    .some(el => visible(el) && /תמליל|תסריט|transcript/i.test(accName(el)));
+  // וידאו מושתק בלי פקדים הוא בדרך כלל רקע בלי פס קול
+  const videos = () => [...document.querySelectorAll('video')].filter(v => visible(v) && !(v.muted && !v.controls));
+  const hasTrack = (v, kinds) => [...v.textTracks].some(t => kinds.includes(t.kind));
+  // המרת צבע מחושב ל-[r, g, b, a]. פורמטים חדשים (oklch וכו') מומרים דרך canvas
+  let ctx;
+  const rgba = color => {
+    if (/^rgba?\(/.test(color)) {
+      const [r, g, b, a = 1] = color.match(/[\d.]+/g).map(Number);
+      return [r, g, b, a];
+    }
+    ctx = ctx || document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  // צבע שקוף חלקית מעל רקע אטום
+  const blend = (top, under) => [0, 1, 2].map(i => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  // רקע אפקטיבי לפי האבות. null אם יש תמונת רקע או שקיפות, כי אי אפשר לחשב
+  const background = el => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.backgroundImage !== 'none' || cs.opacity < 1) return null;
+      const c = rgba(cs.backgroundColor);
+      layers.push(c);
+      if (c[3] === 1) break;
+    }
+    return layers.reduceRight((under, c) => blend(c, under), [255, 255, 255, 1]);
+  };
+  // יחס ניגודיות לפי נוסחת WCAG
+  const luminance = c => {
+    const [r, g, b] = c.slice(0, 3).map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrastRatio = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  // כל צמתי הטקסט שמוצגים בעמוד
+  const textNodes = () => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) {
+      const t = walker.currentNode, el = t.parentElement;
+      if (t.data.trim() && el && !el.closest('script, style, noscript, svg') && visible(el)) nodes.push(t);
+    }
+    return nodes;
+  };
+  const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
+  // קוד בתוך מאפיין HTML שגורם לשינוי משמעותי: חלון חדש, מעבר עמוד או שליחת טופס
+  const CONTEXT_CHANGE = /window\.open|location|\.submit\(|requestSubmit/;
+  const checks = {
+    imgAlt() {
+      const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} תמונות בלי alt` : 'לכל התמונות יש alt' };
+    },
+    pageLang() {
+      const lang = document.documentElement.getAttribute('lang');
+      return { pass: !!lang, detail: lang ? `lang="${lang}"` : 'חסר מאפיין lang' };
+    },
+    pageTitle() {
+      const t = document.title.trim();
+      return { pass: !!t, detail: t ? `"${t.slice(0, 40)}"` : 'לעמוד אין כותרת' };
+    },
+    formLabels(){
+      const fields = [...document.querySelectorAll('input, select, textarea')].filter(el => visible(el) &&
+        !['hidden', 'submit', 'button', 'reset', 'image'].includes((el.type || '').toLowerCase()));
+
+      const bad = fields.filter(el =>
+        !(el.labels && el.labels.length) &&
+        !el.getAttribute('aria-label') &&
+        !el.getAttribute('aria-labelledby')&&
+        !el.title);
+
+        return{
+            pass: bad.length ==0,
+             detail: bad.length ? `נמצאו ${bad.length} שדות בלי תווית`
+              : (fields.length ? 'לכל השדות יש תווית' : 'אין שדות טופס בעמוד')
+        };
+      
+    },
+    emptyLinks(){
+      const links = [...document.querySelectorAll('a[href]')].filter(visible);
+
+      const bad = links.filter(a => { 
+        const text = (a.innerText || '').trim();
+        const label = accName(a);
+        const imgAlt = [...a.querySelectorAll('img[alt]')].some(img =>img.alt.trim());
+        return !text && !label && !imgAlt;
+      });
+
+      return{
+        pass:bad.length ===0,
+        detail: bad.length ? `נמצאו ${bad.length} קישורים בלי טקסט` : 'לכל הקישורים יש טקסט'
+      };
+    },
+    accStatement(){
+         const found = [...document.querySelectorAll('a[href]')].some(a =>
+        /נגישות|accessibility/i.test(
+          (a.innerText || '') + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.href));
+      return {
+        pass: found,
+        detail: found ? 'נמצא קישור להצהרת נגישות' : 'לא נמצא קישור להצהרת נגישות'
+      };
+    },
+    headings(){
+      const hs = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible);
+      const problems = [];
+
+      if(!hs.some(h=> h.tagName ==='H1')) problems.push('אין כותרת H1');
+      for(let i = 1; i<hs.length; i++){
+        const prev = +hs[i-1].tagName[1], cur = +hs[i].tagName[1];
+        if(cur > prev +1) problems.push(`דילוג מ-H${prev} ל-H${cur}`)
+      }
+      return {
+        pass: problems.length === 0,
+        detail: problems.length ? problems.slice(0, 3).join('; ')
+                                : `${hs.length} כותרות, המבנה תקין`
+      };
+    },
+    buttonNames(){
+      const btns = [...document.querySelectorAll('button, [role="button"], input[type="button"], input[type="image"]')].filter(visible);
+      const badBtns = btns.filter(b => !accName(b) && !(b.type === 'image' ? b.alt : b.value));
+      // הטופס דורש גם title לכל iframe. מדלגים על פיקסלים של מעקב
+      const badFrames = [...document.querySelectorAll('iframe')].filter(f =>
+        visible(f) && f.offsetWidth > 1 && f.offsetHeight > 1 && !accName(f));
+
+      const problems = [];
+      if (badBtns.length) problems.push(`נמצאו ${badBtns.length} כפתורים בלי שם`);
+      if (badFrames.length) problems.push(`נמצאו ${badFrames.length} מסגרות iframe בלי title`);
+      return {
+        pass: problems.length === 0,
+        detail: problems.length ? problems.join('; ') : `${btns.length} כפתורים, לכולם יש שם`
+      };
+    },
+    audioTranscript(){
+      const n = [...document.querySelectorAll('audio')].filter(visible).length;
+      const pass = !n || hasTranscript();
+      return { pass, detail: !n ? 'אין נגני אודיו בעמוד' : pass ? 'נמצא תמליל בעמוד' : `נמצאו ${n} נגני אודיו בלי תמליל בעמוד` };
+    },
+    videoCaptions(){
+      const vids = videos();
+      const n = vids.filter(v => !hasTrack(v, ['captions', 'subtitles'])).length;
+      // אי אפשר לקרוא את תוכן הנגן המוטמע, אז רק מזכירים אותו
+      const embeds = [...document.querySelectorAll('iframe[src]')].filter(f =>
+        visible(f) && /youtube|youtu\.be|vimeo/i.test(f.src)).length;
+      return {
+        pass: n === 0,
+        detail: (n ? `נמצאו ${n} סרטונים בלי כתוביות` : vids.length ? 'לכל הסרטונים יש כתוביות' : 'אין תגיות video בעמוד')
+          + (embeds ? `; ${embeds} סרטונים מוטמעים לבדיקה ידנית` : '')
+      };
+    },
+    mediaAlternative(){
+      const vids = videos();
+      const n = hasTranscript() ? 0 : vids.filter(v => !hasTrack(v, ['descriptions'])).length;
+      return {
+        pass: n === 0,
+        detail: n ? `נמצאו ${n} סרטונים בלי תיאור או תמליל` : vids.length ? 'נמצא תיאור או תמליל לסרטונים' : 'אין תגיות video בעמוד'
+      };
+    },
+    dataTables(){
+      // טבלת נתונים: לפחות 2 שורות ו-2 עמודות, בלי טבלה פנימית ובלי role של עימוד
+      const tables = [...document.querySelectorAll('table')].filter(t =>
+        visible(t) && !/^(presentation|none)$/.test(t.getAttribute('role') || '') &&
+        !t.querySelector('table') && t.rows.length > 1 && [...t.rows].some(r => r.cells.length > 1));
+      const n = tables.filter(t => !t.querySelector('th, [scope], [role="columnheader"], [role="rowheader"]')).length;
+      return {
+        pass: n === 0,
+        detail: n ? `נמצאו ${n} טבלאות בלי תאי כותרת (th)` : tables.length ? 'לכל הטבלאות יש תאי כותרת' : 'אין טבלאות נתונים בעמוד'
+      };
+    },
+    autoplayAudio(){
+      // בכוונה בלי סינון לפי תצוגה: גם נגן מוסתר נשמע. עד 3 שניות מותר
+      const n = [...document.querySelectorAll('audio[autoplay], video[autoplay]')].filter(m =>
+        !m.muted && !m.controls && !(m.duration <= 3 && !m.loop)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} נגנים שמתנגנים אוטומטית בלי פקדי עצירה` : 'אין סאונד אוטומטי בלי פקדים' };
+    },
+    contrast(){
+      const els = new Set(textNodes().filter(t => /[\p{L}\p{N}]/u.test(t.data)).map(t => t.parentElement));
+      let n = 0, min = 21;
+      for (const el of els) {
+        const box = el.getBoundingClientRect();
+        // מדלגים על טקסט לקוראי מסך בלבד, טקסט שקוף לגמרי ופקדים מושבתים
+        if (box.width <= 1 || box.height <= 1 || el.closest(':disabled, [aria-disabled="true"]') ||
+            !el.checkVisibility({ checkOpacity: true })) continue;
+        const bg = background(el);
+        if (!bg) continue;
+        const cs = getComputedStyle(el), size = parseFloat(cs.fontSize);
+        const large = size >= 24 || (size >= 18.66 && cs.fontWeight >= 700);   // 18pt, או 14pt מודגש
+        const ratio = contrastRatio(blend(rgba(cs.color), bg), bg);
+        if (ratio < (large ? 3 : 4.5)) { n++; min = Math.min(min, ratio); }
+      }
+      return {
+        pass: n === 0,
+        detail: n ? `נמצאו ${n} רכיבי טקסט בניגודיות נמוכה (הנמוכה ביותר ${(Math.floor(min * 100) / 100)}:1)` : 'הניגודיות תקינה בטקסטים שנבדקו'
+      };
+    },
+    linkColor(){
+      const bad = [...document.querySelectorAll('p a[href], li a[href], dd a[href], td a[href]')].filter(a => {
+        const parent = a.parentElement, cs = getComputedStyle(a), ps = getComputedStyle(parent);
+        // רק קישור שמשולב בתוך משפט
+        const around = [...parent.childNodes].filter(c => c.nodeType === 3).map(c => c.data.trim()).join('');
+        if (!visible(a) || !a.innerText.trim() || around.length < 10 || cs.display !== 'inline') return false;
+        // סימון שאינו צבע: קו תחתון, מסגרת, רקע, משקל, הטיה, גודל או אייקון
+        const underline = [a, ...a.querySelectorAll('*')].some(e => getComputedStyle(e).textDecorationLine !== 'none');
+        const marked = underline || parseFloat(cs.borderBottomWidth) > 0 || cs.backgroundImage !== 'none' ||
+          rgba(cs.backgroundColor)[3] > 0 || cs.fontWeight !== ps.fontWeight || cs.fontStyle !== ps.fontStyle ||
+          cs.fontSize !== ps.fontSize || a.querySelector('img, svg');
+        return !marked && contrastRatio(rgba(cs.color), rgba(ps.color)) < 3;
+      });
+      return {
+        pass: bad.length === 0,
+        detail: bad.length ? `נמצאו ${bad.length} קישורים שנבדלים מהטקסט רק בצבע` : 'לא נמצאו קישורים שמסומנים רק בצבע'
+      };
+    },
+    viewportZoom(){
+      const meta = document.querySelector('meta[name="viewport" i]');
+      const content = meta ? meta.content : '';
+      const max = content.match(/maximum-scale\s*=\s*([\d.]+)/i);
+      // צריך לאפשר הגדלה של 200% לפחות
+      const blocked = /user-scalable\s*=\s*(no|0)/i.test(content) || (max && +max[1] < 2);
+      return { pass: !blocked, detail: blocked ? `ההגדלה חסומה: ${content}` : 'ההגדלה לא חסומה' };
+    },
+    keyboardAccess(){
+      // מדלגים על תוויות ועל עטיפות שיש בתוכן פקד רגיל
+      const n = [...document.querySelectorAll('body [onclick]')].filter(el =>
+        visible(el) && !el.matches(FOCUSABLE) && !el.closest('label, a[href], button') && !el.querySelector(FOCUSABLE)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים לחיצים שלא נגישים במקלדת` : 'לא נמצאו אלמנטים עם onclick שלא נגישים במקלדת' };
+    },
+    tabindexOrder(){
+      const n = [...document.querySelectorAll('[tabindex]')].filter(el => visible(el) && el.tabIndex > 0).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} אלמנטים עם tabindex חיובי` : 'אין tabindex חיובי' };
+    },
+    metaRefresh(){
+      // 0 הוא הפניה מיידית, ומעל 20 שעות יש פטור
+      const times = [...document.querySelectorAll('meta[http-equiv="refresh" i]')].map(m => parseFloat(m.content))
+        .filter(s => s > 0 && s <= 72000);
+      return { pass: times.length === 0, detail: times.length ? `העמוד מתרענן או עובר אוטומטית אחרי ${times[0]} שניות` : 'אין רענון אוטומטי בתגית meta' };
+    },
+    movingContent(){
+      const n = [...document.querySelectorAll('marquee, blink')].filter(visible).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} תגיות marquee או blink` : 'אין תגיות marquee או blink' };
+    },
+    skipLink(){
+      const found = [...document.querySelectorAll('a[href*="#"]')].some(a => {
+        if (!visible(a) || !/דלג|דילוג|skip|jump to/i.test(accName(a))) return false;
+        let id = a.hash.slice(1);
+        try { id = decodeURIComponent(id); } catch (e) { /* נשארים עם הערך המקורי */ }
+        return !!id && !!(document.getElementById(id) || document.getElementsByName(id).length);
+      });
+      return { pass: found, detail: found ? 'נמצא קישור דילוג לתוכן' : 'לא נמצא קישור "דלג לתוכן" עם יעד קיים' };
+    },
+    multipleWays(){
+      const search = [...document.querySelectorAll('input[type="search"], [role="search"], input[name="q"], input[name="s"]')].some(visible);
+      const sitemap = [...document.querySelectorAll('a[href]')].some(a => visible(a) && /מפת ה?אתר|site ?map/i.test(accName(a)));
+      return {
+        pass: search || sitemap,
+        detail: search ? 'נמצא חיפוש באתר' : sitemap ? 'נמצא קישור למפת אתר' : 'לא נמצאו חיפוש או מפת אתר'
+      };
+    },
+    emptyHeadings(){
+      const n = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(h => visible(h) && !accName(h)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} כותרות ריקות` : 'אין כותרות ריקות' };
+    },
+    focusVisible(){
+      const removes = [], adds = [];   // סלקטורים שמבטלים קו מתאר, וסלקטורים שנותנים סימון פוקוס
+      const collect = list => {
+        for (const rule of list) {
+          if (rule.media && !matchMedia(rule.media.mediaText).matches) continue;
+          if (rule.selectorText) {
+            const s = rule.style, focus = rule.selectorText.includes(':focus');
+            const none = s.outlineStyle === 'none' || parseFloat(s.outlineWidth) === 0;
+            const shown = (s.outlineStyle && !none) ||
+              /(^|;)\s*(box-shadow|border|background|text-decoration)[\w-]*:\s*(?!none|0|initial)/.test(s.cssText);
+            for (const sel of rule.selectorText.split(',')) {
+              if (none && !shown && !sel.includes(':not(:focus-visible)')) removes.push(sel);
+              if (focus && shown && sel.includes(':focus')) adds.push(sel);
+            }
+          } else if (rule.cssRules) collect(rule.cssRules);
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { collect(sheet.cssRules); } catch (e) { /* קובץ עיצוב מאתר אחר, הדפדפן חוסם קריאה */ }
+      }
+      // בודקים אם הסלקטור יחול על האלמנט כשיהיה בפוקוס
+      const applies = (el, sel) => {
+        const base = sel.replace(/::[\w-]+/g, '').replace(/:focus(-visible|-within)?/g, '').trim().replace(/^$|([>+~\s])$/, '$1*');
+        try { return sel.includes(':focus-within') ? !!el.closest(base) : el.matches(base); } catch (e) { return false; }
+      };
+      const n = [...document.querySelectorAll(FOCUSABLE)].filter(el =>
+        visible(el) && !el.disabled && el.tabIndex >= 0 &&
+        (el.style.outlineStyle === 'none' || removes.some(s => applies(el, s))) &&
+        !adds.some(s => applies(el, s))).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים בלי סימון פוקוס` : 'לא נמצא ביטול של סימון הפוקוס' };
+    },
+    langParts(){
+      const scripts = { he: /[\u0590-\u05FF]/g, ar: /[\u0600-\u06FF]/g, ru: /[\u0400-\u04FF]/g, en: /[A-Za-z\u00C0-\u024F]/g };
+      // לכל שפה מוכרת – האותיות שלה
+      const family = { he: 'he', iw: 'he', yi: 'he', ar: 'ar', fa: 'ar', ur: 'ar', ru: 'ru', uk: 'ru', bg: 'ru',
+        en: 'en', fr: 'en', es: 'en', de: 'en', it: 'en', pt: 'en', nl: 'en', pl: 'en', ro: 'en', tr: 'en' };
+      const n = textNodes().filter(t => {
+        const holder = t.parentElement.closest('[lang]');
+        const expected = holder && family[holder.getAttribute('lang').toLowerCase().split('-')[0]];
+        if (!expected || t.data.trim().split(/\s+/).length < 5 || t.parentElement.closest('code, pre')) return false;
+        const count = k => (t.data.match(scripts[k]) || []).length;
+        const total = Object.keys(scripts).reduce((sum, k) => sum + count(k), 0);
+        return total >= 15 && count(expected) / total < 0.2;
+      }).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} קטעים בשפה אחרת בלי lang מתאים` : 'לא נמצאו קטעים ארוכים בשפה שלא סומנה' };
+    },
+    onFocusChange(){
+      const n = [...document.querySelectorAll('[onfocus]')].filter(el => {
+        const code = el.getAttribute('onfocus');
+        return visible(el) && (CONTEXT_CHANGE.test(code) || /\.blur\(/.test(code));
+      }).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} רכיבים שגורמים לשינוי כשהם מקבלים פוקוס` : 'לא נמצא שינוי בעת קבלת פוקוס' };
+    },
+    onInputChange(){
+      const n = [...document.querySelectorAll('[onchange], [oninput]')].filter(el =>
+        visible(el) && CONTEXT_CHANGE.test(`${el.getAttribute('onchange')} ${el.getAttribute('oninput')}`)).length;
+      return { pass: n === 0, detail: n ? `נמצאו ${n} שדות שגורמים לשינוי אוטומטי כשמשנים ערך` : 'לא נמצא שינוי אוטומטי בעת קלט' };
+    },
+    duplicateIds(){
+      const count = {};
+      for (const el of document.querySelectorAll('[id]')) {
+        // המפתח עם # כדי שמזהים כמו constructor לא יתנגשו
+        if (el.id && visible(el)) count['#' + el.id] = (count['#' + el.id] || 0) + 1;
+      }
+      const dups = Object.keys(count).filter(k => count[k] > 1);
+      return {
+        pass: dups.length === 0,
+        detail: dups.length ? `נמצאו ${dups.length} מזהים כפולים: ${dups.slice(0, 3).join(', ')}` : 'כל המזהים ייחודיים'
+      };
+    }
+  }
+  const out = {};
+  for (const name of names) out[name] = checks[name] ? checks[name]() : null;
+  return out;
+}

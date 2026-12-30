@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- הגרסה התקינה של a11y-bad.html. כוללת גם מקרי קצה תקינים, כדי לוודא שאין התראות שווא -->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>חנות לדוגמה – דף הבית</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <style>
+    body { font-family: Arial; background: #fff; color: #222; }
+    a { color: #0645ad; }
+    .big { color: #888; font-size: 32px; }                           /* 3.5:1, מספיק לטקסט גדול */
+    .dark { background: #222; padding: 8px; }
+    .dark p { background: rgba(255, 255, 255, .05); color: #eee; }   /* רקע שקוף מעל רקע כהה */
+    .on-image { background: linear-gradient(#000, #333); color: #fff; }
+    .plain-link { color: #333; text-decoration: none; border-bottom: 1px solid; }
+    a:focus-visible { outline: 3px solid #0645ad; }
+    a:focus:not(:focus-visible) { outline: none; }
+    .btn:focus { outline: none; box-shadow: 0 0 0 3px #0645ad; }     /* תחליף לקו המתאר */
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); color: #eee; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <a href="#main">דלג לתוכן</a>
+  <form role="search"><label>חיפוש באתר <input type="search" name="q"></label></form>
+
+  <main id="main" tabindex="-1">
+    <h1>חנות לדוגמה</h1>
+    <h2>מבצעים</h2>
+    <h3><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="מבצע השבוע"></h3>
+
+    <audio controls></audio>
+    <video controls width="200">
+      <track kind="captions" srclang="he" label="עברית" src="data:text/vtt,WEBVTT">
+    </video>
+    <p><a href="#transcript">תמליל ותיאור הסרטון</a></p>
+    <!-- וידאו רקע מושתק, בלי פס קול -->
+    <video autoplay muted loop width="100"></video>
+    <audio autoplay controls></audio>
+
+    <table>
+      <caption>מחירון</caption>
+      <tr><th scope="col">מוצר</th><th scope="col">מחיר</th></tr>
+      <tr><td>ספר</td><td>50</td></tr>
+    </table>
+    <table role="presentation">
+      <tr><td>עימוד</td><td>בלבד</td></tr>
+      <tr><td>לא</td><td>נתונים</td></tr>
+    </table>
+
+    <p>טקסט כהה על רקע לבן</p>
+    <p class="big">טקסט גדול</p>
+    <div class="dark"><p>טקסט בהיר על רקע כהה</p></div>
+    <p class="on-image">טקסט על תמונת רקע (לא נבדק)</p>
+    <span class="sr-only">טקסט לקוראי מסך בלבד</span>
+    <button disabled style="color:#ccc">לא זמין</button>
+
+    <p>אפשר לקרוא עוד על המשלוחים שלנו <a href="#shipping">בעמוד המשלוחים</a> בכל שעה.</p>
+    <p>אפשר לקרוא עוד על ההחזרות שלנו <a class="plain-link" href="#returns">בעמוד ההחזרות</a> בכל שעה.</p>
+
+    <button class="btn" onclick="void 0">הוסף לסל</button>
+    <div onclick="void 0" role="button" tabindex="0">שמור למועדפים</div>
+    <label onclick="void 0">עיר <input type="text" onfocus="this.select()"></label>
+    <a href="#home" aria-label="דף הבית"><i>&nbsp;</i></a>
+
+    <p lang="en">This paragraph is written in English and the language is marked</p>
+    <p>קנינו ב-Super Pharm בשבוע שעבר</p>
+
+    <form>
+      <label>מיון <select onchange="void 0"><option>מחיר</option><option>שם</option></select></label>
+      <input type="submit">
+    </form>
+
+    <p id="first">ראשון</p>
+    <p id="second">שני</p>
+    <button aria-label="סגור">×</button>
+    <button><svg width="10" height="10"><title>תפריט</title></svg></button>
+    <iframe title="מפת הגעה" srcdoc="<p>מפה</p>" width="100" height="50"></iframe>
+  </main>
+
+  <!-- הפרות באלמנטים שלא מוצגים: אסור שיתריעו -->
+  <div class="hidden">
+    <img src="x.png"><input type="text"><button></button><h5></h5>
+    <p style="color:#eee">טקסט בהיר</p><p id="first">כפול</p>
+    <div onclick="void 0">לחיצה</div><a href="#x" tabindex="3"></a>
+    <video controls></video><iframe></iframe>
+  </div>
+
+  <!-- תפריט סגור: תופס מקום אבל לא נראה -->
+  <div style="visibility: hidden"><a href="#menu">קישור בתפריט סגור</a><h6>כותרת בתפריט סגור</h6></div>
+  <!-- שם נגיש דרך aria-labelledby, ותו מפריד שאינו טקסט -->
+  <a href="#second" aria-labelledby="second"><i>&nbsp;</i></a> <span style="color:#ccc">|</span>
+
+  <footer><a href="#statement">הצהרת נגישות</a></footer>
+</body>
+</html>
