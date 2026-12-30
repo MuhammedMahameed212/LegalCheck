@@ -19,6 +19,7 @@ Chrome extension (Manifest V3) for a cyber law course project. It scans the open
 | `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`, `spam`, `consumer`) |
 | `demo-site/<prefix>-good.html` | Valid version, plus edge cases that must not raise false alarms |
 | `demo-site/run-checks.js` | Runs every check on its area's two demo pages. Area → prefix is the `PAGES` map |
+| `docs/LegalCheck-summary.md` | Hebrew summary for the course: every rule, real-site results, points to verify, and all sources. Its rule tables were generated from `rules.json`, so update it when rules change |
 | `docs/*.xlsx` | The commission's form, sheet "בדיקת נגישות לאינטרנט" |
 | `init_project/` | Early prototype, not used by the extension |
 
