@@ -12,7 +12,7 @@ const source = fs.readFileSync(path.join(ext, 'popup.js'), 'utf8');
 const runChecks = source.slice(source.indexOf('function runChecks'));
 const highlight = source.slice(source.indexOf('function highlight'), source.indexOf('function runChecks'));
 // לכל תחום יש זוג עמודים: <קידומת>-bad.html ו-<קידומת>-good.html
-const PAGES = { 'נגישות': 'a11y', 'פרטיות': 'privacy' };
+const PAGES = { 'נגישות': 'a11y', 'פרטיות': 'privacy', 'ספאם': 'spam' };
 
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });

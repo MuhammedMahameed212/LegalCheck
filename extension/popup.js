@@ -304,6 +304,23 @@ function runChecks(names) {
   // אתר שרץ על המחשב המקומי, בזמן פיתוח
   const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
   const insecure = url => { try { const u = new URL(url, location.href); return u.protocol === 'http:' && !LOCAL.test(u.hostname); } catch (e) { return false; } };
+  // --- ספאם ---
+  // טקסט שמזכיר דיוור או פרסומות. "עדכונים" לבד לא נחשב, כי הוא יכול להיות על ההזמנה עצמה
+  const MARKETING = /דיוור|פרסומ|מבצע|הטבות|שיווק|ניוזלטר|newsletter|marketing|promotion|special offers/i;
+  // הטקסט של תיבת סימון: תווית, aria, ואם אין תווית – הטקסט הקצר שלידה
+  const boxText = el => {
+    const refs = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)
+      .map(id => (document.getElementById(id) || {}).textContent || '');
+    const labels = [...(el.labels || [])].map(l => l.innerText);
+    const near = !labels.length && el.parentElement && el.parentElement.innerText.length < 200 ? el.parentElement.innerText : '';
+    return [el.getAttribute('aria-label'), ...refs, ...labels, near].join(' ');
+  };
+  // תיבות הסכמה לדיוור. גם תיבה מעוצבת, שהקלט שלה מוסתר והתווית שלה מוצגת
+  const marketingBoxes = () => [...document.querySelectorAll('input[type="checkbox"], [role="checkbox"]')].filter(el =>
+    (visible(el) || [...(el.labels || [])].some(visible)) && MARKETING.test(boxText(el)));
+  const isChecked = el => el.matches('[role="checkbox"]') ? el.getAttribute('aria-checked') === 'true' : el.checked;
+  // לסימון בעמוד: התווית, כי הקלט עצמו יכול להיות שקוף
+  const shown = el => (el.labels && el.labels[0]) || el;
   const checks = {
     imgAlt() {
       const els = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')), n = els.length;
@@ -652,6 +669,38 @@ function runChecks(names) {
           : bad.length ? `נמצאו ${bad.length} טפסים שנשלחים בחיבור לא מוצפן (http)`
           : `אף אחד מ-${boxes.size} הטפסים עם מידע אישי לא נשלח ב-http`,
         els: bad
+      };
+    },
+    preCheckedConsent(){
+      const boxes = marketingBoxes(), bad = boxes.filter(isChecked);
+      return {
+        pass: bad.length === 0,
+        detail: !boxes.length ? 'לא נמצאו תיבות הסכמה לדיוור'
+          : bad.length ? `נמצאו ${bad.length} תיבות הסכמה לדיוור שמסומנות מראש`
+          : `${boxes.length} תיבות הסכמה לדיוור, אף אחת לא מסומנת מראש`,
+        els: bad.map(shown)
+      };
+    },
+    bundledConsent(){
+      const boxes = marketingBoxes();
+      const required = boxes.filter(el => el.required || el.getAttribute('aria-required') === 'true');
+      // הסכמה לתקנון באותה תיבה. אזכור של מדיניות הפרטיות (למשל איך להסיר את עצמך) לא נחשב
+      const AGREE_TERMS = /(קראתי|מאשר|מסכים|מסכימ|agree|accept)[^.!?\n]{0,40}(תקנון|תנאי|מדיניות|terms|policy)/i;
+      const withTerms = boxes.filter(el => !required.includes(el) && AGREE_TERMS.test(boxText(el)));
+      // "בשליחת הטופס אני מאשר קבלת דיוור" בטופס שאוסף יותר משדה אישי אחד.
+      // טופס עם שדה אחד הוא בדרך כלל הרשמה לניוזלטר, ושם ההרשמה היא ההסכמה
+      const IMPLIED = /(בלחיצה|בשליחת|בהרשמה|בהשארת|במילוי|by (clicking|submitting|signing))[^.!?\n]{0,100}(מאשר|מסכים|מסכימ|agree|consent)/i;
+      const implied = [...document.forms].filter(f => visible(f) &&
+        [...f.elements].filter(el => visible(el) && personalField(el)).length >= 2 &&
+        f.innerText.split(/[.!?\n]/).some(line => IMPLIED.test(line) && MARKETING.test(line)));
+      const problems = [];
+      if (required.length) problems.push(`נמצאו ${required.length} תיבות דיוור שהן חובה`);
+      if (withTerms.length) problems.push(`נמצאו ${withTerms.length} תיבות שמחברות תקנון ודיוור`);
+      if (implied.length) problems.push(`נמצאו ${implied.length} טפסים שבהם השליחה נחשבת להסכמה לדיוור`);
+      return {
+        pass: problems.length === 0,
+        detail: problems.length ? problems.join('; ') : 'לא נמצאה הסכמה לדיוור שמחוברת לפעולה אחרת',
+        els: required.concat(withTerms).map(shown).concat(implied)
       };
     }
   }

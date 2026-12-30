@@ -4,18 +4,19 @@ Chrome extension (Manifest V3) for a cyber law course project. It scans the open
 
 - **נגישות**: regulation 35א, plus ת"י 5568, which is based on WCAG 2.0 AA.
 - **פרטיות**: חוק הגנת הפרטיות (section 11 after amendment 13, sections 13-14) and the 2017 data security regulations.
+- **ספאם**: חוק התקשורת (בזק ושידורים), section 30א. The law governs the ad messages, which the scanner never sees, so the checks look at how the site collects consent.
 
-Spam (חוק התקשורת 30א) and consumer protection (חוק הגנת הצרכן 14ג) are planned. Everything runs locally in the browser.
+Consumer protection (חוק הגנת הצרכן 14ג) is planned. Everything runs locally in the browser.
 
 ## Files
 
 | Path | What it is |
 |---|---|
 | `extension/` | The extension. This is the folder to load in Chrome |
-| `extension/rules.json` | All rules: every accessibility criterion from the official form plus 35ה, then the privacy rules |
+| `extension/rules.json` | All rules: every accessibility criterion from the official form plus 35ה, 2.4.2 and 3.1.1, then privacy, then spam |
 | `extension/popup.js` | Popup logic, plus two functions injected into the page: `runChecks(names)` and `highlight(name, label)` |
 | `extension/popup.css` | Popup styles. Colors are CSS variables in `:root` |
-| `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`) |
+| `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`, `spam`) |
 | `demo-site/<prefix>-good.html` | Valid version, plus edge cases that must not raise false alarms |
 | `demo-site/run-checks.js` | Runs every check on its area's two demo pages. Area → prefix is the `PAGES` map |
 | `docs/*.xlsx` | The commission's form, sheet "בדיקת נגישות לאינטרנט" |
@@ -33,12 +34,12 @@ Each rule has `id, area, name, level, law, description, check`, and exactly one 
 - `partial`: `check` is a function name, and `partial` says in Hebrew what it does not cover.
 - `manual`: `check` is `null`, and `manual` says in Hebrew why it cannot be automated.
 
-Rule ids: accessibility uses the criterion number. Other areas use a Hebrew letter and a running number (`פ1`, later `ס1` for spam, `צ1` for consumer protection), and the exact section goes in `law`.
+Rule ids: accessibility uses the criterion number. Other areas use a Hebrew letter and a running number (`פ1` privacy, `ס1` spam, later `צ1` for consumer protection), and the exact section goes in `law`.
 
-## Coverage: 43 rules
+## Coverage: 47 rules
 
 - **Fully automatic: 0.** Human judgment is always needed, so a ✅ does not prove compliance.
-- **Partial: 31**
+- **Partial: 33**
 
 ### נגישות: 28 partial, 10 manual
 
@@ -72,6 +73,18 @@ Rule ids: accessibility uses the criterion number. Other areas use a Hebrew lett
 - **Manual: 2.** פ4 (content of the notice), פ5 (right of access and correction)
 - A terms-only link (תקנון, תנאי שימוש) passes, but `detail` asks to confirm that it covers privacy.
 
+### ספאם: 2 partial, 2 manual
+
+| Rule | Check | What it checks |
+|---|---|---|
+| ס1 | `preCheckedConsent` | A checkbox whose label mentions marketing (דיוור, פרסומות, מבצעים, הטבות, ניוזלטר) is not ticked when the scan runs |
+| ס2 | `bundledConsent` | Marketing consent is separate: not `required`, not in the same checkbox as agreeing to the terms, and not implied by submitting a form ("בשליחת הטופס אני מאשר קבלת דיוור") |
+
+- **Manual: 2.** ס3 (content of the ad message), ס4 (unsubscribing)
+- A form with only one personal field is treated as a newsletter signup, where signing up is the consent, so its "בהרשמה אני מאשר קבלת דיוור" text passes.
+- Mentioning the privacy policy in a marketing checkbox (for example how to unsubscribe) is not bundling. Bundling needs an agreement phrase such as "מאשר את תנאי השימוש".
+- Styled checkboxes, where the input is transparent or hidden and the label is shown, are checked too. Highlighting outlines the label.
+
 ## Constraints
 
 - `runChecks` and `highlight` must be self-contained, because Chrome serializes them. `highlight` must stay above `runChecks` in the file, because the runner slices them apart.
@@ -93,13 +106,13 @@ npm i --no-save playwright-core   # once; do not commit node_modules
 node demo-site/run-checks.js
 ```
 
-Every check must fail on its area's bad page and pass on its good page. Expected last line: `31/31 בדיקות התנהגו כמצופה`, exit code 0. This tests `runChecks`, not the popup UI. The runner blocks all http(s) requests, so the tracker tags in the demo pages never load. It also requires that a failing check with `els` marks at least one element, and that `highlight` runs on each of them and returns a number. A hidden element, such as an autoplay player with no controls, is marked but not drawn.
+Every check must fail on its area's bad page and pass on its good page. Expected last line: `33/33 בדיקות התנהגו כמצופה`, exit code 0. This tests `runChecks`, not the popup UI. The runner blocks all http(s) requests, so the tracker tags in the demo pages never load. It also requires that a failing check with `els` marks at least one element, and that `highlight` runs on each of them and returns a number. A hidden element, such as an autoplay player with no controls, is marked but not drawn.
 
 ### In Chrome
 
 1. Open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and choose `extension/`.
 2. To scan the demo pages, either turn on "Allow access to file URLs" for the extension, or run `python3 -m http.server 8000` and open `http://localhost:8000/demo-site/a11y-bad.html`.
-3. Open the popup and click "סרוק את האתר". On `a11y-bad.html` expect 28 ❌ under נגישות, on `a11y-good.html` 28 ✅, and 12 manual criteria on both. On `privacy-bad.html` expect 3 ❌ under פרטיות, and on `privacy-good.html` 3 ✅. Opened in Chrome, the privacy demo pages do load the Google tag with a fake id.
+3. Open the popup and click "סרוק את האתר". On `a11y-bad.html` expect 28 ❌ under נגישות, on `a11y-good.html` 28 ✅, and the manual criteria on both. On `privacy-bad.html` expect 3 ❌ under פרטיות, and on `privacy-good.html` 3 ✅. On `spam-bad.html` expect 2 ❌ under ספאם, and on `spam-good.html` 2 ✅. Manual criteria: 14 on every page. Opened in Chrome, the privacy demo pages do load the Google tag with a fake id.
 4. After editing the extension, click its reload button in `chrome://extensions`.
 
 Chrome blocks scanning on `chrome://` pages and the Chrome Web Store.
