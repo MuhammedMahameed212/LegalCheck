@@ -321,6 +321,24 @@ function runChecks(names) {
   const isChecked = el => el.matches('[role="checkbox"]') ? el.getAttribute('aria-checked') === 'true' : el.checked;
   // לסימון בעמוד: התווית, כי הקלט עצמו יכול להיות שקוף
   const shown = el => (el.labels && el.labels[0]) || el;
+  // --- הגנת הצרכן ---
+  // העמוד מוכר מוצרים: כפתור קנייה, מוצר מסומן לפי schema.org, או שדה של כרטיס אשראי
+  // גם קישור לעגלת הקניות. "סל" לבד לא נחשב, כי הוא מופיע במילים כמו סלולר
+  const BUY = /הוסף? לסל|הוספה לסל|הוסיפו לסל|הוספה לעגלה|לרכישה|קנה עכשיו|קנו עכשיו|לקופה|מעבר לתשלום|עגלת קניות|עגלה(\s*-|\s*$)|סל (ה)?קניות|הסל שלי|add to (cart|bag|basket)|buy now|checkout|shopping (cart|bag)|view cart|my cart/i;
+  const isShop = () =>
+    [...document.querySelectorAll('button, a, input[type="submit"], input[type="button"], [role="button"]')]
+      .some(el => visible(el) && BUY.test(accName(el) || el.value || '')) ||
+    !!document.querySelector('[itemtype*="schema.org/Product" i], input[autocomplete^="cc-"]') ||
+    [...document.querySelectorAll('script[type="application/ld+json"]')].some(s => /"@type"\s*:\s*"(Product|Offer)"/.test(s.textContent));
+  const NOT_SHOP = { pass: true, detail: 'לא זוהתה חנות או אפשרות רכישה בעמוד' };
+  // קטעי טקסט מוצגים, כל אחד עם האלמנט שלו. טקסט ארוך מדי נחתך לצמתים הישירים בלבד
+  // רכיבים כמו MathML אין להם innerText, ולכן textContent
+  const textBlocks = () => [...new Set(textNodes().map(t => t.parentElement))].map(el => {
+    const full = el.innerText ?? el.textContent;
+    const text = full.length <= 400 ? full
+      : [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join(' ');
+    return { el, lines: text.split(/[.!?\n]/).map(l => l.trim()).filter(Boolean) };
+  });
   const checks = {
     imgAlt() {
       const els = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')), n = els.length;
@@ -702,13 +720,67 @@ function runChecks(names) {
         detail: problems.length ? problems.join('; ') : 'לא נמצאה הסכמה לדיוור שמחוברת לפעולה אחרת',
         els: required.concat(withTerms).map(shown).concat(implied)
       };
+    },
+    businessDetails(){
+      if (!isShop()) return NOT_SHOP;
+      const text = document.body.innerText;
+      // מספר עוסק, ח"פ או מספר חברה: 8-9 ספרות אחרי הכינוי
+      const id = /(ח\.?\s?פ|ע\.?\s?מ|עוסק מורשה|עוסק פטור|מספר עוסק|מס['׳]? עוסק|מספר חברה|ח\.?\s?צ|company (no|number)|vat (no|number))\D{0,15}\d{8,9}/i.test(text);
+      const terms = findLink(document, TERMS, false);
+      const phone = /(^|\D)(0\d{1,2}[-\s]?\d{7}|\*\d{4}|1[-\s]?[78]00[-\s]?\d{2,3}[-\s]?\d{3,4})(\D|$)/.test(text);
+      const contact = phone || /[\w.+-]+@[\w-]+\.[\w.]+/.test(text) ||
+        findLink(document, /צור קשר|צרו קשר|יצירת קשר|contact|mailto:|tel:/i, false);
+      const missing = [];
+      if (!id && !terms) missing.push('מספר עוסק או ח"פ');
+      if (!contact) missing.push('דרך ליצור קשר');
+      return {
+        pass: missing.length === 0,
+        detail: missing.length ? `חסרים בעמוד: ${missing.join(', ')}`
+          : id ? 'נמצאו מספר עוסק ודרך ליצור קשר'
+          : 'נמצאה דרך ליצור קשר. מספר העוסק לא מופיע בעמוד, צריך לוודא שהוא מופיע בתקנון'
+      };
+    },
+    cancellationPolicy(){
+      if (!isShop()) return NOT_SHOP;
+      const CANCEL = /ביטול עסקה|ביטול הזמנה|מדיניות ביטול|ביטולים|החזרות|מדיניות החזרה|החזרת מוצר|החזר כספי|refund|returns|return policy|cancellation/i;
+      // כמו בהצהרת נגישות, גם קישור מוסתר (בתפריט סגור) נחשב
+      const link = findLink(document, CANCEL, false);
+      const heading = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, summary')].some(h => visible(h) && CANCEL.test(h.innerText));
+      return {
+        pass: link || heading,
+        detail: link ? 'נמצא קישור למדיניות ביטול או החזרות' : heading ? 'נמצא פרק על ביטול עסקה בעמוד' : 'לא נמצאו קישור או פרק על ביטול עסקה'
+      };
+    },
+    vatIncluded(){
+      const EXCL = /(לא|ללא|לפני|אינו|אינם|אינה)\s*(כולל|כוללים|כוללת)?\s*מע["״']?מ|\+\s*מע["״']?מ|excl(\.|uding)?\s*vat|\+\s*vat|plus vat/i;
+      // צריך מספר באותו משפט. באילת אין מע"מ, ומותר לכתוב זאת
+      const bad = textBlocks().filter(({ lines }) => lines.some(l => EXCL.test(l) && /\d/.test(l) && !/אילת/.test(l))).map(b => b.el);
+      return {
+        pass: bad.length === 0,
+        detail: bad.length ? `נמצאו ${bad.length} מחירים שמוצגים בלי מע"מ` : 'לא נמצאו מחירים שמוצגים בלי מע"מ',
+        els: bad
+      };
+    },
+    refundClaims(){
+      const NO_REFUND = /(אין|לא\s(יתקבלו|תתקבלנה|ניתן(\sלבצע)?|נבצע|יינתנו?|מתבצעות|מקבלים))\s(החזרות|החזר כספי|ביטולים|ביטול עסקה)|(זיכוי|לזיכוי|בזיכוי|החלפה)\s(בלבד|רק)|רק\s(זיכוי|החלפה|בזיכוי)|no refunds?|store credit only|all sales (are )?final/i;
+      // מותר: אחרי 14 יום (או אחרי תקופת הביטול), ומוצרים שהחוק פוטר
+      const later = l => [...l.matchAll(/(\d+)\s*(יום|ימים|ימי|days)/g)].some(m => +m[1] >= 14) || /שבועיים|תקופת הביטול/.test(l);
+      const EXEMPT = /(יוצרו|שיוצרו|יוצר|הוזמנו|בהזמנה|מותאמים)\s(במיוחד|אישית|לפי)|מזון|הלבשה תחתונה|בגדי ים|מוצרי היגיינה|תוכנה|פגום|פגומים/;
+      const bad = textBlocks().filter(({ lines }) => lines.some(l => NO_REFUND.test(l) && !later(l) && !EXEMPT.test(l))).map(b => b.el);
+      return {
+        pass: bad.length === 0,
+        detail: bad.length ? `נמצאו ${bad.length} הודעות ששוללות ביטול או החזר כספי` : 'לא נמצאה שלילה של זכות הביטול',
+        els: bad
+      };
     }
   }
   // els: האלמנטים שהבדיקה מצאה. אי אפשר להחזיר אותם לחלון התוסף, אז מחזירים רק את מספרם,
   // ושומרים אותם בעולם המבודד של התוסף. highlight מוצאת אותם שם, והאתר עצמו לא רואה אותם
   const out = {}, found = {};
   for (const name of names) {
-    const r = checks[name] ? checks[name]() : null;
+    // בדיקה שנכשלת בשגיאה לא מפילה את כל הסריקה. היא עוברת לרשימה הידנית, עם "הבדיקה האוטומטית לא רצה"
+    let r = null;
+    try { r = checks[name] ? checks[name]() : null; } catch (e) { r = null; }
     if (r && r.els) {
       found[name] = [...new Set(r.els)].filter(el => el && el !== document.body && el !== document.documentElement);
       r.marked = found[name].length;
