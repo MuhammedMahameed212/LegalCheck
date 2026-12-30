@@ -35,6 +35,8 @@ Each rule has `id, area, name, level, law, description, check`, and exactly one 
 - `partial`: `check` is a function name, and `partial` says in Hebrew what it does not cover.
 - `manual`: `check` is `null`, and `manual` says in Hebrew why it cannot be automated.
 
+Optional: `failures`, a list of W3C failure codes (e.g. `["F65", "F30"]`) that the check detects. The popup links each one to `https://www.w3.org/WAI/WCAG22/Techniques/failures/<code>`. Add a code only if its title on W3C matches what the check does. F77 (4.1.1) is obsolete in WCAG 2.2 but still applies, because ת"י 5568 is based on WCAG 2.0.
+
 Rule ids: accessibility uses the criterion number. Other areas use a Hebrew letter and a running number (`פ1` privacy, `ס1` spam, `צ1` consumer protection), and the exact section goes in `law`.
 
 ## Coverage: 53 rules

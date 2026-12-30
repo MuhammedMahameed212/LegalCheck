@@ -76,6 +76,19 @@
     <button aria-label="סגור">×</button>
     <button><svg width="10" height="10"><title>תפריט</title></svg></button>
     <iframe title="מפת הגעה" srcdoc="<p>מפה</p>" width="100" height="50"></iframe>
+
+    <!-- 1.1.1: מקרי קצה תקינים -->
+    <!-- פיקסל דקורטיבי עם alt ריק -->
+    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="1" height="1" alt="">
+    <!-- alt שמזכיר מילה כמו "תמונה" או דומיין, אבל מתאר את התמונה -->
+    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="תמונה של צוות החנות">
+    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="הלוגו של example.com">
+    <!-- מפת תמונה שלכל האזורים שלה יש alt -->
+    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="80" height="40" alt="מפת הסניפים" usemap="#branches">
+    <map name="branches"><area shape="rect" coords="0,0,40,40" href="#north" alt="סניף הצפון"></map>
+    <!-- מולטימדיה משובצת עם שם -->
+    <div role="img" aria-label="גרף מכירות" style="width:40px;height:40px;background:#ccc"></div>
+    <object data="data:text/plain,demo" type="text/plain" width="40" height="40" aria-label="קובץ דוגמה"></object>
   </main>
 
   <!-- הפרות באלמנטים שלא מוצגים: אסור שיתריעו -->
