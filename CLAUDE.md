@@ -13,7 +13,7 @@ Spam (חוק התקשורת 30א) and consumer protection (חוק הגנת הצ�
 |---|---|
 | `extension/` | The extension. This is the folder to load in Chrome |
 | `extension/rules.json` | All rules: every accessibility criterion from the official form plus 35ה, then the privacy rules |
-| `extension/popup.js` | Popup logic, and `runChecks(names)`, which is injected into the page |
+| `extension/popup.js` | Popup logic, plus two functions injected into the page: `runChecks(names)` and `highlight(name, label)` |
 | `extension/popup.css` | Popup styles. Colors are CSS variables in `:root` |
 | `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`) |
 | `demo-site/<prefix>-good.html` | Valid version, plus edge cases that must not raise false alarms |
@@ -24,8 +24,10 @@ Spam (חוק התקשורת 30א) and consumer protection (חוק הגנת הצ�
 ## How it works
 
 1. The popup loads `rules.json` and collects the `check` names.
-2. `chrome.scripting.executeScript` runs `runChecks(names)` in the page. It returns `{ checkName: { pass, detail } }`.
+2. `chrome.scripting.executeScript` runs `runChecks(names)` in the page. It returns `{ checkName: { pass, detail, marked? } }`. A check that flags specific elements also returns them as `els`. The wrapper at the end of `runChecks` keeps them in `window.__legalcheck` and replaces them with `marked`, their count. `window.__legalcheck` lives in the extension's isolated world, so the site cannot see it.
 3. The popup loops over the rules and sorts each one into its area's failed or passed list, or the manual list. It shows a summary line, then a section per area: failures first, passed checks folded. Manual criteria are folded at the end. Each row expands to show `law`, `description` and the `partial` or `manual` note.
+4. The failure count goes on the extension icon for that tab (`chrome.action.setBadgeText`), or ✓ if nothing failed.
+5. A failed row with `marked > 0` has a "סמן בעמוד" button. It runs `highlight(check, label)`, which draws outlines over the elements in a closed shadow DOM attached to `<html>` and scrolls to the first one. A second click, Esc, or a new scan clears it. Only one check is highlighted at a time.
 
 Each rule has `id, area, name, level, law, description, check`, and exactly one of:
 - `partial`: `check` is a function name, and `partial` says in Hebrew what it does not cover.
@@ -72,7 +74,9 @@ Rule ids: accessibility uses the criterion number. Other areas use a Hebrew lett
 
 ## Constraints
 
-- `runChecks` must be self-contained, because Chrome serializes it. Shared helpers (`visible`, `accName`, `background`, `contrastRatio`...) go inside it, above `checks`.
+- `runChecks` and `highlight` must be self-contained, because Chrome serializes them. `highlight` must stay above `runChecks` in the file, because the runner slices them apart.
+- A check that flags specific elements returns them in `els`, with the same filter as its count. Page-level checks (title, lang, meta, links that should exist) return no `els`.
+- Shared helpers (`visible`, `accName`, `background`, `contrastRatio`...) go inside `runChecks`, above `checks`.
 - Check only displayed elements, using `visible(el)`. Exceptions: `autoplayAudio`, because hidden players are still heard, and checks on `<meta>`, `lang` or the title. `accStatement` and `trackersPolicy` also accept a hidden link, and `trackersPolicy` reads tracker scripts and network entries, which are never displayed.
 - No external libraries, no data sent anywhere, no permissions beyond `activeTab` and `scripting`.
 - User-facing text and code comments are in Hebrew. `detail` includes a count when there is one.
@@ -89,7 +93,7 @@ npm i --no-save playwright-core   # once; do not commit node_modules
 node demo-site/run-checks.js
 ```
 
-Every check must fail on its area's bad page and pass on its good page. Expected last line: `31/31 בדיקות התנהגו כמצופה`, exit code 0. This tests `runChecks`, not the popup UI. The runner blocks all http(s) requests, so the tracker tags in the demo pages never load.
+Every check must fail on its area's bad page and pass on its good page. Expected last line: `31/31 בדיקות התנהגו כמצופה`, exit code 0. This tests `runChecks`, not the popup UI. The runner blocks all http(s) requests, so the tracker tags in the demo pages never load. It also requires that a failing check with `els` marks at least one element, and that `highlight` runs on each of them and returns a number. A hidden element, such as an autoplay player with no controls, is marked but not drawn.
 
 ### In Chrome
 

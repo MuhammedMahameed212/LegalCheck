@@ -10,6 +10,7 @@ const rules = JSON.parse(fs.readFileSync(path.join(ext, 'rules.json'), 'utf8'));
 const source = fs.readFileSync(path.join(ext, 'popup.js'), 'utf8');
 // רק הפונקציה עצמה, כמו ב-executeScript. אם היא תלויה במשהו חיצוני, ההרצה תיכשל
 const runChecks = source.slice(source.indexOf('function runChecks'));
+const highlight = source.slice(source.indexOf('function highlight'), source.indexOf('function runChecks'));
 // לכל תחום יש זוג עמודים: <קידומת>-bad.html ו-<קידומת>-good.html
 const PAGES = { 'נגישות': 'a11y', 'פרטיות': 'privacy' };
 
@@ -22,6 +23,11 @@ const PAGES = { 'נגישות': 'a11y', 'פרטיות': 'privacy' };
     await page.route(/^https?:/, route => route.abort());
     await page.goto(pathToFileURL(path.join(__dirname, file)).href);
     const res = await page.evaluate(`(${runChecks})(${JSON.stringify(names)})`);
+    // מסמנים בעמוד את מה שכל בדיקה מצאה. הסימון צריך לרוץ בלי שגיאה ולהחזיר מספר
+    for (const [name, r] of Object.entries(res)) {
+      if (r && r.marked) r.shown = await page.evaluate(`(${highlight})(${JSON.stringify(name)}, 'בדיקה')`);
+    }
+    await page.evaluate(`(${highlight})(null, '')`);
     await page.close();
     return res;
   };
@@ -34,9 +40,11 @@ const PAGES = { 'נגישות': 'a11y', 'פרטיות': 'privacy' };
     let failed = 0;
     for (const { id, area, check } of rules.filter(r => r.check)) {
       const b = results[area].bad[check], g = results[area].good[check];
-      const ok = b && g && !b.pass && g.pass;
+      // בדיקה שמחזירה אלמנטים צריכה לסמן לפחות אחד כשהיא נכשלת
+      const ok = b && g && !b.pass && g.pass && b.marked !== 0 && (!b.marked || typeof b.shown === 'number');
       if (!ok) failed++;
-      console.log(`${ok ? 'OK  ' : 'FAIL'} ${id} ${check}\n     bad:  ${b ? `${b.pass ? '✅' : '❌'} ${b.detail}` : 'הבדיקה לא קיימת'}\n     good: ${g ? `${g.pass ? '✅' : '❌'} ${g.detail}` : 'הבדיקה לא קיימת'}`);
+      const marks = b && b.marked ? ` [סומנו ${b.marked}, הוצגו ${b.shown}]` : '';
+      console.log(`${ok ? 'OK  ' : 'FAIL'} ${id} ${check}\n     bad:  ${b ? `${b.pass ? '✅' : '❌'} ${b.detail}${marks}` : 'הבדיקה לא קיימת'}\n     good: ${g ? `${g.pass ? '✅' : '❌'} ${g.detail}` : 'הבדיקה לא קיימת'}`);
     }
     console.log(`\n${names.length - failed}/${names.length} בדיקות התנהגו כמצופה`);
     process.exitCode = failed ? 1 : 0;
