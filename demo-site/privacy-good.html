@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- הגרסה התקינה של privacy-bad.html. כוללת גם מקרי קצה תקינים, כדי לוודא שאין התראות שווא -->
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>חנות לדוגמה – צור קשר</title>
+  <!-- פ2: שירות מעקב מותר, כי יש קישור למדיניות פרטיות בתחתית העמוד -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
+  <style>body { font-family: Arial; } .hidden { display: none; }</style>
+</head>
+<body>
+  <!-- מקרה קצה: חיפוש בלי שדות אישיים, לא צריך הודעה -->
+  <form role="search"><label>חיפוש באתר <input type="search" name="q"></label></form>
+
+  <main>
+    <h1>צור קשר</h1>
+
+    <!-- פ1: הודעה בתוך הטופס. פ3: נשלח ב-https -->
+    <form action="https://example.com/contact" method="post">
+      <p><label>שם מלא <input name="fullname"></label></p>
+      <p><label>טלפון <input type="tel" name="phone"></label></p>
+      <p><label>דוא"ל <input type="email" name="email"></label></p>
+      <p><label>הודעה <textarea name="message"></textarea></label></p>
+      <p>
+        אינך חייב על פי חוק למסור את הפרטים. הפרטים ישמשו רק לחזרה אליך,
+        ולא יימסרו לאחרים. פרטים נוספים ב<a href="privacy.html">מדיניות הפרטיות</a>.
+      </p>
+      <button>שליחה</button>
+    </form>
+
+    <!-- מקרה קצה: טופס כניסה (דוא"ל וסיסמה) הוא לא איסוף של מידע חדש -->
+    <h2>כניסה לחשבון</h2>
+    <form action="login" method="post">
+      <p><label>דוא"ל <input type="email" name="email" autocomplete="username"></label></p>
+      <p><label>סיסמה <input type="password" name="password"></label></p>
+      <button>כניסה</button>
+    </form>
+
+    <!-- מקרה קצה: שדות בלי תגית form, וההודעה באותו אזור -->
+    <section>
+      <h2>חזרו אליי</h2>
+      <label>טלפון <input type="tel" name="callback"></label>
+      <button type="button">שליחה</button>
+      <p>המספר ישמש רק לשיחה חוזרת. <a href="privacy.html">מדיניות פרטיות</a></p>
+    </section>
+
+    <!-- מקרה קצה: רק קישור לתקנון. עובר, עם הערה לבדוק שהתקנון כולל את פרטי האיסוף -->
+    <section>
+      <h2>הצטרפות למועדון</h2>
+      <form action="club" method="post">
+        <label>שם <input name="name"></label>
+        <label>טלפון <input type="tel" name="clubphone"></label>
+        <label><input type="checkbox" required> קראתי ואני מסכים/ה ל<a href="terms.html">תקנון</a></label>
+        <button>הצטרפות</button>
+      </form>
+    </section>
+
+    <!-- מקרה קצה: טופס מוסתר לא נבדק -->
+    <form class="hidden" action="http://example.com/old">
+      <label>שם <input name="name"></label>
+    </form>
+  </main>
+
+  <footer>
+    <!-- פ1: טופס ניוזלטר, וההודעה באותו אזור. פ3: כתובת יחסית, באותו פרוטוקול של העמוד -->
+    <form action="subscribe" method="post">
+      <label>דוא"ל לעדכונים <input type="email" name="newsletter"></label>
+      <button>הרשמה</button>
+    </form>
+    <a href="privacy.html">מדיניות הפרטיות</a>
+  </footer>
+</body>
+</html>

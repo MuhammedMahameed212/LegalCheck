@@ -130,6 +130,33 @@ function runChecks(names) {
   const FOCUSABLE = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]';
   // קוד בתוך מאפיין HTML שגורם לשינוי משמעותי: חלון חדש, מעבר עמוד או שליחת טופס
   const CONTEXT_CHANGE = /window\.open|location|\.submit\(|requestSubmit/;
+  // --- פרטיות ---
+  // קישור או טקסט שמזכירים פרטיות. הרבה אתרים בישראל כוללים את מדיניות הפרטיות בתקנון או בתנאי השימוש
+  const PRIVACY = /פרטיות|privacy/i, TERMS = /תקנון|תנאי ה?שימוש|terms/i;
+  // textContent: יש אתרים שבהם הקישור מוצג אבל innerText שלו ריק
+  const findLink = (scope, re, onlyVisible) => [...scope.querySelectorAll('a[href]')].some(a =>
+    (!onlyVisible || visible(a)) && re.test(`${accName(a)} ${a.textContent} ${a.href}`));
+  // שדה שאוסף מידע אישי, לפי הסוג, השם, ה-autocomplete או התווית שלו
+  const PERSONAL = /e-?mail|phone|mobile|\btel\b|\bname\b|full.?name|first.?name|last.?name|surname|address|zip|postal|birth|id.?number|שם|טלפון|נייד|מייל|דוא"?ל|כתובת|מיקוד|תאריך לידה|ת\.?\s?ז|תעודת זהות/i;
+  const NOT_DATA = ['hidden', 'submit', 'button', 'reset', 'image', 'search', 'checkbox', 'radio', 'file', 'range', 'color', 'password'];
+  const personalField = el => !NOT_DATA.includes((el.type || '').toLowerCase()) && (
+    ['email', 'tel'].includes(el.type) ||
+    PERSONAL.test([el.name, el.id, el.placeholder, el.autocomplete, el.getAttribute('aria-label'),
+      ...[...(el.labels || [])].map(l => l.innerText)].join(' ')));
+  // הטפסים שאוספים מידע אישי. שדות בלי תגית form מקובצים לפי האזור שלהם
+  const personalForms = () => {
+    const groups = new Map();
+    for (const el of document.querySelectorAll('input, select, textarea')) {
+      if (!visible(el) || !personalField(el)) continue;
+      const box = el.form || el.parentElement.closest('section, article, aside, footer, dialog, main') || document.body;
+      groups.set(box, (groups.get(box) || 0) + 1);
+    }
+    // טופס כניסה: שדה אישי אחד וסיסמה. זה לא איסוף של מידע חדש
+    return [...groups].filter(([box, n]) => !(n === 1 && box.querySelector('input[type="password"]'))).map(([box]) => box);
+  };
+  // אתר שרץ על המחשב המקומי, בזמן פיתוח
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+  const insecure = url => { try { const u = new URL(url, location.href); return u.protocol === 'http:' && !LOCAL.test(u.hostname); } catch (e) { return false; } };
   const checks = {
     imgAlt() {
       const n = [...document.querySelectorAll('img')].filter(img => visible(img) && !img.hasAttribute('alt')).length;
@@ -411,6 +438,59 @@ function runChecks(names) {
       return {
         pass: dups.length === 0,
         detail: dups.length ? `נמצאו ${dups.length} מזהים כפולים: ${dups.slice(0, 3).join(', ')}` : 'כל המזהים ייחודיים'
+      };
+    },
+    privacyNotice(){
+      const forms = personalForms();
+      // ההודעה צריכה להיות בטופס עצמו או באזור שסביבו, לא רק בקצה אחר של העמוד
+      const scope = box => box.tagName === 'FORM' && !box.parentElement.matches('body, main') ? box.parentElement : box;
+      const has = (box, re) => re.test(scope(box).innerText) || findLink(scope(box), re, true);
+      const bad = forms.filter(box => !has(box, PRIVACY) && !has(box, TERMS));
+      const termsOnly = forms.filter(box => !has(box, PRIVACY) && has(box, TERMS)).length;
+      return {
+        pass: bad.length === 0,
+        detail: (!forms.length ? 'לא נמצאו טפסים שאוספים מידע אישי'
+          : bad.length ? `נמצאו ${bad.length} מתוך ${forms.length} טפסים שאוספים מידע אישי בלי הודעת פרטיות`
+          : `ליד כל ${forms.length} הטפסים שאוספים מידע אישי יש הודעת פרטיות`)
+          + (termsOnly ? `; ליד ${termsOnly} מהם יש רק קישור לתקנון. צריך לוודא שהוא כולל את פרטי האיסוף` : '')
+      };
+    },
+    trackersPolicy(){
+      // בכוונה בלי סינון לפי תצוגה: סקריפטים ופיקסלים של מעקב לא מוצגים
+      const TRACKERS = {
+        'Google Analytics': /google-analytics\.com|googletagmanager\.com/,
+        'Google Ads': /doubleclick\.net|googleadservices\.com/,
+        'Meta Pixel': /connect\.facebook\.net|facebook\.com\/tr/,
+        'Hotjar': /hotjar\.com/,
+        'Microsoft Clarity': /clarity\.ms/,
+        'TikTok Pixel': /analytics\.tiktok\.com/,
+        'LinkedIn Insight': /snap\.licdn\.com|px\.ads\.linkedin\.com/,
+        'Taboola': /taboola\.com/,
+        'Outbrain': /outbrain\.com/
+      };
+      const urls = [...document.querySelectorAll('script[src], iframe[src], img[src]')].map(e => e.src)
+        .concat(performance.getEntriesByType('resource').map(e => e.name));
+      const found = Object.keys(TRACKERS).filter(name => urls.some(u => TRACKERS[name].test(u)));
+      // כמו בהצהרת נגישות, גם קישור מוסתר (למשל בתפריט סגור) נחשב
+      const policy = findLink(document, PRIVACY, false), terms = findLink(document, TERMS, false);
+      return {
+        pass: !found.length || policy || terms,
+        detail: !found.length ? 'לא נמצאו שירותי מעקב מוכרים'
+          : `נמצאו ${found.length} שירותי מעקב (${found.join(', ')})` + (policy ? ' ויש קישור למדיניות פרטיות'
+          : terms ? ' ויש רק קישור לתקנון או לתנאי שימוש. צריך לוודא שהם מתארים את המעקב' : ' בלי קישור למדיניות פרטיות')
+      };
+    },
+    secureTransfer(){
+      // טפסים עם מידע אישי או סיסמה
+      const boxes = new Set(personalForms());
+      for (const el of document.querySelectorAll('input[type="password"]')) if (visible(el)) boxes.add(el.form || document.body);
+      const bad = [...boxes].filter(box => insecure(location.href) ||
+        (box.tagName === 'FORM' && insecure(box.getAttribute('action') ? box.action : location.href)));
+      return {
+        pass: bad.length === 0,
+        detail: !boxes.size ? 'לא נמצאו טפסים שאוספים מידע אישי'
+          : bad.length ? `נמצאו ${bad.length} טפסים שנשלחים בחיבור לא מוצפן (http)`
+          : `אף אחד מ-${boxes.size} הטפסים עם מידע אישי לא נשלח ב-http`
       };
     }
   }
