@@ -9,7 +9,7 @@
   <!-- 2.2.1: רענון אוטומטי בלי שליטה של המשתמש -->
   <meta http-equiv="refresh" content="600">
   <style>
-    body { font-family: Arial; background: #fff; color: #222; }
+    body { background: #fff; color: #222; }
     .low { color: #aaa; }                                   /* 1.4.3 */
     .low-big { color: #aaa; font-size: 32px; }              /* 1.4.3 טקסט גדול */
     .color-link { color: #333; text-decoration: none; }     /* 1.4.1 */
@@ -17,74 +17,205 @@
   </style>
 </head>
 <body data-demo="דף דמו של LegalCheck, תחום נגישות: מכיל הפרות מכוונות" data-variant="bad">
-  <!-- 2.4.1: אין קישור דילוג. 2.4.5: אין חיפוש או מפת אתר. 35ה: אין הצהרה -->
+  <!-- 2.4.1: אין קישור דילוג. 2.4.5: אין חיפוש או מפת אתר. 35ה: אין הצהרת נגישות -->
+  <div class="topbar">
+    <div class="wrap topbar-row">
+      <!-- 2.2.2 -->
+      <marquee>מבצע ענק: 20% הנחה על כל הכיסאות, רק השבוע</marquee>
+      <!-- 4.1.2: כפתור בלי שם. ה-× מצויר ב-CSS -->
+      <button class="close"></button>
+    </div>
+  </div>
 
-  <!-- 2.4.10: אין H1 ויש דילוג ברמות. 2.4.6: כותרת ריקה -->
-  <h2>חנות לדוגמה</h2>
-  <h4>מבצעים</h4>
-  <h4></h4>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="#home">גב ישר</a>
+      <nav class="main-nav">
+        <ul>
+          <li><a href="#chairs">כיסאות</a></li>
+          <li><a href="#desks">שולחנות</a></li>
+          <li><a href="#lighting">תאורה</a></li>
+          <li><a href="#storage">אחסון</a></li>
+        </ul>
+      </nav>
+      <a class="cart" href="#cart">הסל שלי (0)</a>
+    </div>
+  </header>
 
-  <!-- 1.1.1 -->
-  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40">
-  <!-- 1.1.1, F30: alt שהוא שם קובץ או מילת מילוי -->
-  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="IMG_2041.jpg">
-  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="תמונה">
+  <!-- 2.4.10: אין H1, והכותרת הראשית היא H2 -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <h2>כיסאות שעושים טוב לגב</h2>
+        <!-- 1.4.3 טקסט גדול -->
+        <p class="low-big">עד 20% הנחה השבוע</p>
+        <!-- 1.4.1: קישור שנבדל מהטקסט רק בצבע -->
+        <p class="lead">משלוח חינם לכל הארץ בהזמנה מעל ₪500. אפשר לקרוא עוד על המשלוחים שלנו <a class="color-link" href="#shipping">בעמוד המשלוחים</a> בכל שעה.</p>
+        <a class="button" href="#chairs">לכל הכיסאות</a>
+      </div>
+      <img src="img/chair.svg" width="400" height="300" alt="כיסא משרדי בצבע ירוק כהה">
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="section-head">
+      <!-- 2.4.10: דילוג מ-H2 ל-H4 -->
+      <h4>מבצעים</h4>
+      <!-- 3.2.2: שינוי המיון שולח את הטופס מיד -->
+      <select aria-label="מיון" onchange="this.form.submit()"><option>מיון לפי מחיר</option><option>מיון לפי שם</option></select>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <!-- 1.1.1: תמונה בלי alt -->
+        <img src="img/chair.svg" width="400" height="300">
+        <!-- 2.2.2 -->
+        <blink class="badge">חדש</blink>
+        <h3>כיסא ארגונומי אורבן</h3>
+        <!-- 1.1.1: רכיב גרפי (דירוג) בלי חלופה טקסטואלית -->
+        <div role="img" class="stars"></div>
+        <!-- 4.1.1: אותו מזהה פעמיים -->
+        <p class="price" id="price">₪589</p>
+        <!-- 2.1.1: div לחיץ שלא מגיעים אליו במקלדת -->
+        <div class="card-actions"><div class="button" onclick="void 0">הוסף לסל</div></div>
+      </article>
+      <article class="card">
+        <!-- 1.1.1, F30: alt שהוא שם קובץ -->
+        <img src="img/desk.svg" width="400" height="300" alt="IMG_2041.jpg">
+        <h3>שולחן מתכוונן חשמלי</h3>
+        <p class="price" id="price">₪1,890</p>
+        <div class="card-actions"><button>הוסף לסל</button></div>
+      </article>
+      <article class="card">
+        <!-- 1.1.1, F30: alt שהוא מילת מילוי -->
+        <img src="img/lamp.svg" width="400" height="300" alt="תמונה">
+        <!-- 2.4.6: כותרת ריקה -->
+        <h3></h3>
+        <p class="price">₪249</p>
+        <div class="card-actions"><button>הוסף לסל</button></div>
+      </article>
+      <article class="card">
+        <img src="img/shelf.svg" width="400" height="300" alt="כוננית עץ עם ספרים">
+        <h3>כוננית אלון</h3>
+        <p class="price">₪690</p>
+        <div class="card-actions"><button>הוסף לסל</button></div>
+      </article>
+    </div>
+  </section>
+
   <!-- 1.1.1, F39: תמונה דקורטיבית (פיקסל) עם alt שאינו ריק -->
   <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="1" height="1" alt="spacer">
-  <!-- 1.1.1, F65: אזור במפת תמונה בלי alt -->
-  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="80" height="40" alt="מפת הסניפים" usemap="#branches">
-  <map name="branches"><area shape="rect" coords="0,0,40,40" href="#north"></map>
-  <!-- 1.1.1: מולטימדיה משובצת בלי חלופה טקסטואלית -->
-  <div role="img" style="width:40px;height:40px;background:#ccc"></div>
 
-  <!-- 1.2.1: אודיו בלי חלופה בטקסט -->
-  <audio controls></audio>
-  <!-- 1.2.2, 1.2.3: וידאו בלי כתוביות ובלי תיאור -->
-  <video controls width="200"></video>
-  <!-- 1.4.2: ניגון אוטומטי בלי פקדים -->
-  <audio autoplay></audio>
+  <section class="section wrap two-col" id="shipping">
+    <div>
+      <h3>משלוחים</h3>
+      <!-- 1.3.1: טבלת נתונים בלי th -->
+      <table>
+        <tr><td>אזור</td><td>זמן משלוח</td><td>מחיר</td></tr>
+        <tr><td>מרכז</td><td>2-3 ימי עסקים</td><td>₪49</td></tr>
+        <tr><td>צפון ודרום</td><td>3-5 ימי עסקים</td><td>₪79</td></tr>
+      </table>
+      <!-- 1.4.3 -->
+      <p class="low">המחירים כוללים הרכבה בבית הלקוח. התמונות להמחשה.</p>
+    </div>
+    <div class="panel">
+      <h3>בדיקת זמן משלוח</h3>
+      <div class="inline-form">
+        <!-- 2.4.3: tabindex חיובי -->
+        <input type="text" aria-label="עיר" placeholder="עיר" tabindex="5">
+        <!-- 3.2.1: קבלת פוקוס פותחת חלון חדש -->
+        <input type="text" aria-label="קופון" placeholder="קוד קופון" onfocus="window.open('about:blank')">
+        <button>בדיקה</button>
+      </div>
+    </div>
+  </section>
 
-  <!-- 1.3.1: טבלת נתונים בלי th -->
-  <table>
-    <tr><td>מוצר</td><td>מחיר</td></tr>
-    <tr><td>ספר</td><td>50</td></tr>
-  </table>
+  <section class="section wrap">
+    <h3>איך מרכיבים את הכיסא</h3>
+    <div class="media-grid">
+      <!-- 1.2.2, 1.2.3: וידאו בלי כתוביות ובלי תיאור -->
+      <video controls poster="img/chair.svg" width="400" height="300"></video>
+      <div>
+        <p>בפודקאסט שלנו מסבירים איך לכוונן את הכיסא לגובה השולחן.</p>
+        <!-- 1.2.1: אודיו בלי חלופה בטקסט -->
+        <audio controls></audio>
+      </div>
+    </div>
+    <!-- 1.4.2: ניגון אוטומטי בלי פקדים -->
+    <audio autoplay></audio>
+  </section>
 
-  <!-- 1.4.3 -->
-  <p class="low">טקסט אפור בהיר על רקע לבן</p>
-  <p class="low-big">טקסט גדול ובהיר</p>
+  <section class="section wrap">
+    <h3>מה הלקוחות אומרים</h3>
+    <div class="reviews">
+      <!-- 3.1.2: פסקה באנגלית בתוך אזור שמוגדר כעברית -->
+      <div class="review" lang="he">
+        <p>This chair changed the way I work from home, highly recommended</p>
+        <p>דנה, חיפה</p>
+      </div>
+      <div class="review">
+        <p>השולחן הגיע תוך יומיים, וההרכבה לקחה רבע שעה.</p>
+        <p>יוסי, באר שבע</p>
+      </div>
+    </div>
+  </section>
 
-  <!-- 1.4.1: קישור שנבדל מהטקסט רק בצבע -->
-  <p>אפשר לקרוא עוד על המשלוחים שלנו <a class="color-link" href="#shipping">בעמוד המשלוחים</a> בכל שעה.</p>
+  <section class="section wrap">
+    <h3>הסניפים שלנו</h3>
+    <div class="media-grid">
+      <div>
+        <!-- 1.1.1, F65: אזור במפת תמונה בלי alt -->
+        <img src="img/map.svg" width="320" height="160" alt="מפת הסניפים" usemap="#branches">
+        <map name="branches"><area shape="rect" coords="0,0,160,160" href="#north"></map>
+      </div>
+      <!-- 4.1.2: iframe בלי title -->
+      <iframe srcdoc="<p style='font-family:sans-serif'>מפת הגעה לאולם התצוגה</p>" width="320" height="160"></iframe>
+    </div>
+  </section>
 
-  <!-- 2.1.1 -->
-  <div onclick="void 0">הוסף לסל</div>
-  <!-- 2.2.2 -->
-  <marquee>מבצע ענק</marquee>
-  <blink>חדש</blink>
-  <!-- 2.4.3 -->
-  <input type="text" aria-label="עיר" tabindex="5">
-  <!-- 2.4.4 -->
-  <a href="#empty"><i>&nbsp;</i></a>
-  <!-- 2.4.7 -->
-  <button class="no-focus">שלח</button>
-
-  <!-- 3.1.2: פסקה באנגלית בתוך אזור שמוגדר כעברית -->
-  <div lang="he"><p>This paragraph is written in English without marking the language</p></div>
-
-  <!-- 3.2.1 -->
-  <input type="text" aria-label="קופון" onfocus="window.open('about:blank')">
-  <!-- 3.2.2 -->
-  <select aria-label="מיון" onchange="this.form.submit()"><option>מחיר</option><option>שם</option></select>
-  <!-- 3.3.2 -->
-  <input type="text">
-
-  <!-- 4.1.1 -->
-  <p id="dup">ראשון</p>
-  <p id="dup">שני</p>
-
-  <!-- 4.1.2: כפתור בלי שם ו-iframe בלי title -->
-  <button></button>
-  <iframe srcdoc="<p>מפה</p>" width="100" height="50"></iframe>
+  <footer class="site-footer">
+    <div class="wrap footer-news">
+      <h2>עדכונים מהחנות</h2>
+      <div class="inline-form">
+        <!-- 3.3.2: שדה בלי תווית, רק placeholder -->
+        <input type="text" placeholder="כתובת מייל">
+        <!-- 2.4.7: ביטול סימון הפוקוס -->
+        <button class="no-focus">שלח</button>
+      </div>
+      <p>הפרטים ישמשו לפי <a href="privacy.html">מדיניות הפרטיות</a>.</p>
+    </div>
+    <div class="wrap footer-cols">
+      <div>
+        <a class="logo" href="#home">גב ישר</a>
+        <p>רהיטים לעבודה מהבית ומהמשרד. אולם תצוגה ומחסן בתל אביב.</p>
+      </div>
+      <div>
+        <h2>שירות לקוחות</h2>
+        <ul>
+          <li><a href="contact.html">צור קשר</a></li>
+          <li><a href="#shipping">משלוחים</a></li>
+          <li><a href="cancel.html">ביטול עסקה והחזרות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>מידע</h2>
+        <ul>
+          <li><a href="terms.html">תקנון האתר</a></li>
+          <li><a href="privacy.html">מדיניות הפרטיות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>גב ישר בע"מ</h2>
+        <p>ח.פ. 512345678<br>רחוב הרצל 1, תל אביב<br>טלפון: 03-1234567</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <p>© 2026 גב ישר בע"מ</p>
+      <div class="social">
+        <a href="#instagram">אינסטגרם</a>
+        <!-- 2.4.4: קישור עם אייקון בלבד, בלי טקסט -->
+        <a href="#empty"><i>&nbsp;</i></a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

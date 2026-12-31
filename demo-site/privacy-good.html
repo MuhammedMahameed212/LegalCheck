@@ -3,72 +3,142 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="demo.css">
-  <title>חנות לדוגמה – צור קשר</title>
+  <title>גב ישר | צור קשר</title>
   <!-- פ2: שירות מעקב מותר, כי יש קישור למדיניות פרטיות בתחתית העמוד -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
-  <style>body { font-family: Arial; } .hidden { display: none; }</style>
+  <style>.hidden { display: none; }</style>
 </head>
 <body data-demo="דף דמו של LegalCheck, תחום פרטיות: גרסה תקינה, עם מקרי קצה" data-variant="good">
-  <!-- מקרה קצה: חיפוש בלי שדות אישיים, לא צריך הודעה -->
-  <form role="search"><label>חיפוש באתר <input type="search" name="q"></label></form>
+  <div class="topbar">
+    <div class="wrap topbar-row">
+      <a href="#main">דלג לתוכן</a>
+      <p>משלוח חינם לכל הארץ בהזמנה מעל ₪500</p>
+      <a href="accessibility.html">הצהרת נגישות</a>
+    </div>
+  </div>
 
-  <main>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="a11y-good.html">גב ישר</a>
+      <nav class="main-nav" aria-label="קטגוריות">
+        <ul>
+          <li><a href="chairs.html">כיסאות</a></li>
+          <li><a href="desks.html">שולחנות</a></li>
+          <li><a href="lighting.html">תאורה</a></li>
+          <li><a href="storage.html">אחסון</a></li>
+        </ul>
+      </nav>
+      <!-- מקרה קצה: חיפוש בלי שדות אישיים, לא צריך הודעה -->
+      <form class="site-search" role="search"><label>חיפוש באתר <input type="search" name="q" placeholder="כיסא, שולחן, מנורה"></label></form>
+      <a class="cart" href="cart.html">הסל שלי (0)</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><ol><li><a href="a11y-good.html">דף הבית</a></li><li>צור קשר</li></ol></nav>
     <h1>צור קשר</h1>
+    <p class="lead">שאלה על הזמנה, על משלוח או על מוצר? כתבו לנו ונחזור אליכם תוך יום עסקים.</p>
 
-    <!-- פ1: הודעה בתוך הטופס. פ3: נשלח ב-https -->
-    <form action="https://example.com/contact" method="post">
-      <p><label>שם מלא <input name="fullname"></label></p>
-      <p><label>טלפון <input type="tel" name="phone"></label></p>
-      <p><label>דוא"ל <input type="email" name="email"></label></p>
-      <p><label>הודעה <textarea name="message"></textarea></label></p>
-      <p>
-        אינך חייב על פי חוק למסור את הפרטים. הפרטים ישמשו רק לחזרה אליך,
-        ולא יימסרו לאחרים. פרטים נוספים ב<a href="privacy.html">מדיניות הפרטיות</a>.
-      </p>
-      <button>שליחה</button>
-    </form>
+    <div class="two-col">
+      <div>
+        <div class="panel">
+          <h2>שליחת פנייה</h2>
+          <!-- פ1: הודעה בתוך הטופס. פ3: נשלח ב-https -->
+          <form class="stack" action="https://example.com/contact" method="post">
+            <label>שם מלא <input name="fullname"></label>
+            <label>טלפון <input type="tel" name="phone"></label>
+            <label>דוא"ל <input type="email" name="email"></label>
+            <label>הודעה <textarea name="message"></textarea></label>
+            <p class="note">
+              אינך חייב על פי חוק למסור את הפרטים. הפרטים ישמשו רק לחזרה אליך,
+              ולא יימסרו לאחרים. פרטים נוספים ב<a href="privacy.html">מדיניות הפרטיות</a>.
+            </p>
+            <button>שליחה</button>
+          </form>
+        </div>
 
-    <!-- מקרה קצה: טופס כניסה (דוא"ל וסיסמה) הוא לא איסוף של מידע חדש -->
-    <h2>כניסה לחשבון</h2>
-    <form action="login" method="post">
-      <p><label>דוא"ל <input type="email" name="email" autocomplete="username"></label></p>
-      <p><label>סיסמה <input type="password" name="password"></label></p>
-      <button>כניסה</button>
-    </form>
+        <!-- מקרה קצה: רק קישור לתקנון. עובר, עם הערה לבדוק שהתקנון כולל את פרטי האיסוף -->
+        <section class="panel">
+          <h2>הצטרפות למועדון</h2>
+          <p>חברי המועדון מקבלים 10% הנחה קבועה ומשלוח חינם על כל הזמנה.</p>
+          <form class="stack" action="club" method="post">
+            <label>שם <input name="name"></label>
+            <label>טלפון <input type="tel" name="clubphone"></label>
+            <label><input type="checkbox" required> <span>קראתי ואני מסכים/ה ל<a href="terms.html">תקנון</a></span></label>
+            <button>הצטרפות</button>
+          </form>
+        </section>
+      </div>
 
-    <!-- מקרה קצה: שדות בלי תגית form, וההודעה באותו אזור -->
-    <section>
-      <h2>חזרו אליי</h2>
-      <label>טלפון <input type="tel" name="callback"></label>
-      <button type="button">שליחה</button>
-      <p>המספר ישמש רק לשיחה חוזרת. <a href="privacy.html">מדיניות פרטיות</a></p>
-    </section>
+      <aside>
+        <!-- מקרה קצה: טופס כניסה (דוא"ל וסיסמה) הוא לא איסוף של מידע חדש -->
+        <div class="panel">
+          <h2>כניסה לחשבון</h2>
+          <p>לקוחות רשומים יכולים לראות כאן את מצב ההזמנה.</p>
+          <form class="stack" action="login" method="post">
+            <label>דוא"ל <input type="email" name="email" autocomplete="username"></label>
+            <label>סיסמה <input type="password" name="password"></label>
+            <button>כניסה</button>
+          </form>
+        </div>
 
-    <!-- מקרה קצה: רק קישור לתקנון. עובר, עם הערה לבדוק שהתקנון כולל את פרטי האיסוף -->
-    <section>
-      <h2>הצטרפות למועדון</h2>
-      <form action="club" method="post">
-        <label>שם <input name="name"></label>
-        <label>טלפון <input type="tel" name="clubphone"></label>
-        <label><input type="checkbox" required> קראתי ואני מסכים/ה ל<a href="terms.html">תקנון</a></label>
-        <button>הצטרפות</button>
-      </form>
-    </section>
+        <!-- מקרה קצה: שדות בלי תגית form, וההודעה באותו אזור -->
+        <section class="panel">
+          <h2>חזרו אליי</h2>
+          <div class="stack">
+            <label>טלפון <input type="tel" name="callback"></label>
+          </div>
+          <button type="button">שליחה</button>
+          <p class="note">המספר ישמש רק לשיחה חוזרת. <a href="privacy.html">מדיניות פרטיות</a></p>
+        </section>
 
-    <!-- מקרה קצה: טופס מוסתר לא נבדק -->
-    <form class="hidden" action="http://example.com/old">
-      <label>שם <input name="name"></label>
-    </form>
+        <!-- מקרה קצה: טופס מוסתר לא נבדק -->
+        <form class="hidden" action="http://example.com/old">
+          <label>שם <input name="name"></label>
+        </form>
+      </aside>
+    </div>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <!-- פ1: טופס ניוזלטר, וההודעה באותו אזור. פ3: כתובת יחסית, באותו פרוטוקול של העמוד -->
-    <form action="subscribe" method="post">
-      <label>דוא"ל לעדכונים <input type="email" name="newsletter"></label>
-      <button>הרשמה</button>
-    </form>
-    <a href="privacy.html">מדיניות הפרטיות</a>
+    <div class="wrap footer-news">
+      <h2>עדכונים מהחנות</h2>
+      <form action="subscribe" method="post">
+        <label>דוא"ל לעדכונים <input type="email" name="newsletter"></label>
+        <button>הרשמה</button>
+      </form>
+      <p>הפרטים ישמשו לפי <a href="privacy.html">מדיניות הפרטיות</a>.</p>
+    </div>
+    <div class="wrap footer-cols">
+      <div>
+        <a class="logo" href="a11y-good.html">גב ישר</a>
+        <p>רהיטים לעבודה מהבית ומהמשרד. אולם תצוגה ומחסן בתל אביב.</p>
+      </div>
+      <div>
+        <h2>שירות לקוחות</h2>
+        <ul>
+          <li><a href="contact.html">צור קשר</a></li>
+          <li><a href="shipping.html">משלוחים</a></li>
+          <li><a href="cancel.html">ביטול עסקה והחזרות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>מידע</h2>
+        <ul>
+          <li><a href="terms.html">תקנון האתר</a></li>
+          <li><a href="privacy.html">מדיניות הפרטיות</a></li>
+          <li><a href="accessibility.html">הצהרת נגישות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>גב ישר בע"מ</h2>
+        <p>ח.פ. 512345678<br>רחוב הרצל 1, תל אביב<br>טלפון: 03-1234567</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom"><p>© 2026 גב ישר בע"מ</p></div>
   </footer>
 </body>
 </html>

@@ -3,23 +3,94 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="demo.css">
-  <title>חנות לדוגמה – צור קשר</title>
-  <!-- פ2: שירות מעקב, ואין בעמוד קישור למדיניות פרטיות -->
+  <title>גב ישר | צור קשר</title>
+  <!-- פ2: שירות מעקב, ואין בעמוד קישור למדיניות פרטיות או לתקנון, גם לא בתחתית -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
-  <style>body { font-family: Arial; }</style>
 </head>
 <body data-demo="דף דמו של LegalCheck, תחום פרטיות: מכיל הפרות מכוונות" data-variant="bad">
-  <h1>צור קשר</h1>
+  <div class="topbar">
+    <div class="wrap topbar-row">
+      <!-- אין כאן קישור "דלג לתוכן": כתובת כמו #main נפתחת ל-privacy-bad.html#main, ו-פ2 הייתה מוצאת בה את המילה privacy -->
+      <p>משלוח חינם לכל הארץ בהזמנה מעל ₪500</p>
+      <a href="accessibility.html">הצהרת נגישות</a>
+    </div>
+  </div>
 
-  <!-- פ1: טופס שאוסף שם, טלפון ודוא"ל בלי הודעה על פרטיות -->
-  <!-- פ3: הטופס נשלח בחיבור לא מוצפן (http) -->
-  <form action="http://example.com/contact" method="post">
-    <p><label>שם מלא <input name="fullname"></label></p>
-    <p><label>טלפון <input type="tel" name="phone"></label></p>
-    <p><label>דוא"ל <input type="email" name="email"></label></p>
-    <p><label>הודעה <textarea name="message"></textarea></label></p>
-    <button>שליחה</button>
-  </form>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="a11y-good.html">גב ישר</a>
+      <nav class="main-nav" aria-label="קטגוריות">
+        <ul>
+          <li><a href="chairs.html">כיסאות</a></li>
+          <li><a href="desks.html">שולחנות</a></li>
+          <li><a href="lighting.html">תאורה</a></li>
+          <li><a href="storage.html">אחסון</a></li>
+        </ul>
+      </nav>
+      <form class="site-search" role="search"><label>חיפוש באתר <input type="search" name="q" placeholder="כיסא, שולחן, מנורה"></label></form>
+      <a class="cart" href="cart.html">הסל שלי (0)</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><ol><li><a href="a11y-good.html">דף הבית</a></li><li>צור קשר</li></ol></nav>
+    <h1>צור קשר</h1>
+    <p class="lead">שאלה על הזמנה, על משלוח או על מוצר? כתבו לנו ונחזור אליכם תוך יום עסקים.</p>
+
+    <div class="two-col">
+      <div class="panel">
+        <h2>שליחת פנייה</h2>
+        <!-- פ1: טופס שאוסף שם, טלפון ודוא"ל בלי הודעה על פרטיות -->
+        <!-- פ3: הטופס נשלח בחיבור לא מוצפן (http) -->
+        <form class="stack" action="http://example.com/contact" method="post">
+          <label>שם מלא <input name="fullname"></label>
+          <label>טלפון <input type="tel" name="phone"></label>
+          <label>דוא"ל <input type="email" name="email"></label>
+          <label>הודעה <textarea name="message"></textarea></label>
+          <button>שליחה</button>
+        </form>
+      </div>
+
+      <aside class="panel">
+        <h2>דרכים נוספות</h2>
+        <ul class="perks">
+          <li><strong>טלפון:</strong> 03-1234567</li>
+          <li><strong>אולם התצוגה:</strong> רחוב הרצל 1, תל אביב</li>
+          <li><strong>שעות פעילות:</strong> ראשון עד חמישי 9:00-19:00, שישי 9:00-13:00</li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-cols">
+      <div>
+        <a class="logo" href="a11y-good.html">גב ישר</a>
+        <p>רהיטים לעבודה מהבית ומהמשרד. אולם תצוגה ומחסן בתל אביב.</p>
+      </div>
+      <div>
+        <h2>שירות לקוחות</h2>
+        <ul>
+          <li><a href="contact.html">צור קשר</a></li>
+          <li><a href="shipping.html">משלוחים</a></li>
+          <li><a href="cancel.html">ביטול עסקה והחזרות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>מידע</h2>
+        <ul>
+          <li><a href="about.html">אודות</a></li>
+          <li><a href="accessibility.html">הצהרת נגישות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>גב ישר בע"מ</h2>
+        <p>ח.פ. 512345678<br>רחוב הרצל 1, תל אביב<br>טלפון: 03-1234567</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom"><p>© 2026 גב ישר בע"מ</p></div>
+  </footer>
 </body>
 </html>
