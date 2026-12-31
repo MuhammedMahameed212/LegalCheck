@@ -4,15 +4,16 @@
 <head>
   <meta charset="UTF-8">
   <link rel="stylesheet" href="demo.css">
-  <title>חנות לדוגמה – דף הבית</title>
+  <title>גב ישר | רהיטים לעבודה מהבית ומהמשרד</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
   <style>
-    body { font-family: Arial; background: #fff; color: #222; }
+    body { background: #fff; color: #222; }
     a { color: #0645ad; }
-    .big { color: #888; font-size: 32px; }                           /* 3.5:1, מספיק לטקסט גדול */
-    .dark { background: #222; padding: 8px; }
+    .big { color: #888; font-size: 32px; font-weight: 800; }        /* 3.5:1, מספיק לטקסט גדול */
+    .dark { background: #222; }
     .dark p { background: rgba(255, 255, 255, .05); color: #eee; }   /* רקע שקוף מעל רקע כהה */
-    .on-image { background: linear-gradient(#000, #333); color: #fff; }
+    .on-image { background: linear-gradient(135deg, #1D2733, #2F6F73); color: #fff; }
+    .on-image .button { background: #fff; color: #1D2733; }
     .plain-link { color: #333; text-decoration: none; border-bottom: 1px solid; }
     a:focus-visible { outline: 3px solid #0645ad; }
     a:focus:not(:focus-visible) { outline: none; }
@@ -22,74 +23,176 @@
   </style>
 </head>
 <body data-demo="דף דמו של LegalCheck, תחום נגישות: גרסה תקינה, עם מקרי קצה" data-variant="good">
-  <a href="#main">דלג לתוכן</a>
-  <form role="search"><label>חיפוש באתר <input type="search" name="q"></label></form>
+  <div class="topbar">
+    <div class="wrap topbar-row">
+      <a href="#main">דלג לתוכן</a>
+      <p>מבצע: 20% הנחה על כל הכיסאות, רק השבוע</p>
+      <button class="close" aria-label="סגור">×</button>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="#home">גב ישר</a>
+      <nav class="main-nav" aria-label="קטגוריות">
+        <ul>
+          <li><a href="#chairs">כיסאות</a></li>
+          <li><a href="#desks">שולחנות</a></li>
+          <li><a href="#lighting">תאורה</a></li>
+          <li><a href="#storage">אחסון</a></li>
+        </ul>
+        <!-- תפריט סגור: תופס מקום אבל לא נראה -->
+        <div class="submenu" style="visibility: hidden"><a href="#menu">קישור בתפריט סגור</a><h6>כותרת בתפריט סגור</h6></div>
+      </nav>
+      <form class="site-search" role="search"><label>חיפוש באתר <input type="search" name="q" placeholder="כיסא, שולחן, מנורה"></label></form>
+      <a class="cart" href="#cart">הסל שלי (0)</a>
+    </div>
+  </header>
 
   <main id="main" tabindex="-1">
-    <h1>חנות לדוגמה</h1>
-    <h2>מבצעים</h2>
-    <h3><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="מבצע השבוע"></h3>
+    <!-- טקסט על רקע מעבר צבע: לא נבדק, כי אי אפשר לחשב את הרקע -->
+    <section class="hero on-image">
+      <div class="wrap hero-inner">
+        <div>
+          <h1>כיסאות שעושים טוב לגב</h1>
+          <p class="lead">משלוח חינם לכל הארץ בהזמנה מעל ₪500, והרכבה בבית הלקוח.</p>
+          <a class="button" href="#chairs">לכל הכיסאות</a>
+        </div>
+        <img src="img/chair.svg" width="400" height="300" alt="כיסא משרדי בצבע ירוק כהה">
+      </div>
+    </section>
 
-    <audio controls></audio>
-    <video controls width="200">
-      <track kind="captions" srclang="he" label="עברית" src="data:text/vtt,WEBVTT">
-    </video>
-    <p><a href="#transcript">תמליל ותיאור הסרטון</a></p>
-    <!-- וידאו רקע מושתק, בלי פס קול -->
-    <video autoplay muted loop width="100"></video>
-    <audio autoplay controls></audio>
+    <section class="section wrap">
+      <form class="section-head">
+        <h2>מבצעים</h2>
+        <div class="inline-form">
+          <label>מיון <select onchange="void 0"><option>מחיר</option><option>שם</option></select></label>
+          <input type="submit" value="הצגה">
+        </div>
+      </form>
+      <div class="grid">
+        <article class="card">
+          <h3><img src="img/sale.svg" width="400" height="300" alt="מבצע השבוע"></h3>
+          <p class="big">עד 20% הנחה</p>
+          <span class="sr-only">על כל הכיסאות באתר</span>
+        </article>
+        <article class="card">
+          <img src="img/chair.svg" width="400" height="300" alt="כיסא ארגונומי עם משענות יד">
+          <span class="badge">חדש</span>
+          <button class="fav"><svg viewBox="0 0 24 24" width="18" height="18"><title>הוספה למועדפים</title><path d="M12 21 C 5 15, 2 11, 2 8 a5 5 0 0 1 10 -2 a5 5 0 0 1 10 2 c0 3 -3 7 -10 13z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          <h3 id="first">כיסא ארגונומי אורבן</h3>
+          <div role="img" aria-label="דירוג 4 מתוך 5" class="stars"></div>
+          <p class="price">₪589</p>
+          <div class="card-actions"><button class="btn" onclick="void 0">הוסף לסל</button></div>
+        </article>
+        <article class="card">
+          <!-- קישור עם אייקון בלבד, שהשם שלו מגיע מכותרת המוצר (aria-labelledby) -->
+          <a href="#desk" aria-labelledby="second"><img src="img/desk.svg" width="400" height="300" alt=""></a>
+          <h3 id="second">שולחן מתכוונן חשמלי</h3>
+          <p class="price">₪1,890</p>
+          <div class="card-actions">
+            <button class="btn">הוסף לסל</button>
+            <div onclick="void 0" role="button" tabindex="0" class="button button-light">שמור למועדפים</div>
+          </div>
+        </article>
+        <article class="card">
+          <img src="img/lamp.svg" width="400" height="300" alt="מנורת שולחן עם זרוע מתקפלת">
+          <h3>מנורת שולחן פוקוס</h3>
+          <p class="price">₪249</p>
+          <div class="card-actions"><button disabled style="color:#ccc">לא זמין</button></div>
+        </article>
+      </div>
+    </section>
 
-    <table>
-      <caption>מחירון</caption>
-      <tr><th scope="col">מוצר</th><th scope="col">מחיר</th></tr>
-      <tr><td>ספר</td><td>50</td></tr>
-    </table>
-    <table role="presentation">
-      <tr><td>עימוד</td><td>בלבד</td></tr>
-      <tr><td>לא</td><td>נתונים</td></tr>
-    </table>
+    <section class="section wrap">
+      <div class="promo dark"><p>חברי המועדון מקבלים 10% הנחה קבועה על כל הזמנה.</p></div>
+    </section>
 
-    <p>טקסט כהה על רקע לבן</p>
-    <p class="big">טקסט גדול</p>
-    <div class="dark"><p>טקסט בהיר על רקע כהה</p></div>
-    <p class="on-image">טקסט על תמונת רקע (לא נבדק)</p>
-    <span class="sr-only">טקסט לקוראי מסך בלבד</span>
-    <button disabled style="color:#ccc">לא זמין</button>
+    <section class="section wrap two-col" id="shipping">
+      <div>
+        <table>
+          <caption>מחירון משלוחים</caption>
+          <tr><th scope="col">אזור</th><th scope="col">זמן משלוח</th><th scope="col">מחיר</th></tr>
+          <tr><td>מרכז</td><td>2-3 ימי עסקים</td><td>₪49</td></tr>
+          <tr><td>צפון ודרום</td><td>3-5 ימי עסקים</td><td>₪79</td></tr>
+        </table>
+        <p>אפשר לקרוא עוד על המשלוחים שלנו <a href="#shipping">בעמוד המשלוחים</a> בכל שעה.</p>
+        <p>אפשר לקרוא עוד על ההחזרות שלנו <a class="plain-link" href="#returns">בעמוד ההחזרות</a> בכל שעה.</p>
+      </div>
+      <div class="panel">
+        <h2>בדיקת זמן משלוח</h2>
+        <div class="inline-form">
+          <label onclick="void 0">עיר <input type="text" onfocus="this.select()"></label>
+          <button class="btn">בדיקה</button>
+        </div>
+      </div>
+    </section>
 
-    <p>אפשר לקרוא עוד על המשלוחים שלנו <a href="#shipping">בעמוד המשלוחים</a> בכל שעה.</p>
-    <p>אפשר לקרוא עוד על ההחזרות שלנו <a class="plain-link" href="#returns">בעמוד ההחזרות</a> בכל שעה.</p>
+    <section class="section wrap">
+      <h2>איך מרכיבים את הכיסא</h2>
+      <div class="media-grid">
+        <div>
+          <video controls poster="img/chair.svg" width="400" height="300">
+            <track kind="captions" srclang="he" label="עברית" src="data:text/vtt,WEBVTT">
+          </video>
+          <p><a href="#transcript">תמליל ותיאור הסרטון</a></p>
+        </div>
+        <div>
+          <p>בפודקאסט שלנו מסבירים איך לכוונן את הכיסא לגובה השולחן.</p>
+          <audio autoplay controls></audio>
+          <audio controls></audio>
+          <!-- וידאו רקע מושתק, בלי פס קול -->
+          <video class="media-tile" autoplay muted loop poster="img/desk.svg" width="400" height="300"></video>
+        </div>
+      </div>
+    </section>
 
-    <button class="btn" onclick="void 0">הוסף לסל</button>
-    <div onclick="void 0" role="button" tabindex="0">שמור למועדפים</div>
-    <label onclick="void 0">עיר <input type="text" onfocus="this.select()"></label>
-    <a href="#home" aria-label="דף הבית"><i>&nbsp;</i></a>
+    <section class="section wrap">
+      <h2>מה הלקוחות אומרים</h2>
+      <div class="reviews">
+        <div class="review">
+          <p lang="en">This chair changed the way I work from home, highly recommended</p>
+          <p>דנה, חיפה</p>
+        </div>
+        <div class="review">
+          <p>קניתי את דגם Urban Pro בשבוע שעבר, וההרכבה לקחה רבע שעה.</p>
+          <p>יוסי, באר שבע</p>
+        </div>
+      </div>
+    </section>
 
-    <p lang="en">This paragraph is written in English and the language is marked</p>
-    <p>קנינו ב-Super Pharm בשבוע שעבר</p>
+    <section class="section wrap">
+      <h2>הסניפים שלנו</h2>
+      <div class="media-grid">
+        <div>
+          <!-- מפת תמונה שלכל האזורים שלה יש alt -->
+          <img src="img/map.svg" width="320" height="160" alt="מפת הסניפים" usemap="#branches">
+          <map name="branches"><area shape="rect" coords="0,0,160,160" href="#north" alt="סניף הצפון"></map>
+        </div>
+        <iframe title="מפת הגעה" srcdoc="<p style='font-family:sans-serif'>מפת הגעה לאולם התצוגה</p>" width="320" height="160"></iframe>
+        <div>
+          <h3>שעות פתיחה</h3>
+          <table role="presentation">
+            <tr><td>ראשון עד חמישי</td><td>9:00-19:00</td></tr>
+            <tr><td>שישי</td><td>9:00-13:00</td></tr>
+          </table>
+          <!-- מולטימדיה משובצת עם שם -->
+          <object data="data:text/plain,catalog" type="text/plain" width="120" height="40" aria-label="קטלוג המוצרים"></object>
+        </div>
+      </div>
+    </section>
 
-    <form>
-      <label>מיון <select onchange="void 0"><option>מחיר</option><option>שם</option></select></label>
-      <input type="submit">
-    </form>
-
-    <p id="first">ראשון</p>
-    <p id="second">שני</p>
-    <button aria-label="סגור">×</button>
-    <button><svg width="10" height="10"><title>תפריט</title></svg></button>
-    <iframe title="מפת הגעה" srcdoc="<p>מפה</p>" width="100" height="50"></iframe>
-
-    <!-- 1.1.1: מקרי קצה תקינים -->
+    <section class="section wrap two-col">
+      <div>
+        <h2>מי אנחנו</h2>
+        <p>גב ישר היא חנות משפחתית שמוכרת רהיטים לעבודה מאז 2009. כל כיסא נבדק אצלנו לפני שהוא נשלח.</p>
+        <!-- 1.1.1: alt שמזכיר מילה כמו "תמונה" או דומיין, אבל מתאר את התמונה -->
+        <img src="img/partner.svg" width="200" height="60" alt="הלוגו של example.com">
+      </div>
+      <img src="img/team.svg" width="400" height="300" alt="תמונה של צוות החנות">
+    </section>
     <!-- פיקסל דקורטיבי עם alt ריק -->
     <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="1" height="1" alt="">
-    <!-- alt שמזכיר מילה כמו "תמונה" או דומיין, אבל מתאר את התמונה -->
-    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="תמונה של צוות החנות">
-    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="40" height="40" alt="הלוגו של example.com">
-    <!-- מפת תמונה שלכל האזורים שלה יש alt -->
-    <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" width="80" height="40" alt="מפת הסניפים" usemap="#branches">
-    <map name="branches"><area shape="rect" coords="0,0,40,40" href="#north" alt="סניף הצפון"></map>
-    <!-- מולטימדיה משובצת עם שם -->
-    <div role="img" aria-label="גרף מכירות" style="width:40px;height:40px;background:#ccc"></div>
-    <object data="data:text/plain,demo" type="text/plain" width="40" height="40" aria-label="קובץ דוגמה"></object>
   </main>
 
   <!-- הפרות באלמנטים שלא מוצגים: אסור שיתריעו -->
@@ -100,11 +203,49 @@
     <video controls></video><iframe></iframe>
   </div>
 
-  <!-- תפריט סגור: תופס מקום אבל לא נראה -->
-  <div style="visibility: hidden"><a href="#menu">קישור בתפריט סגור</a><h6>כותרת בתפריט סגור</h6></div>
-  <!-- שם נגיש דרך aria-labelledby, ותו מפריד שאינו טקסט -->
-  <a href="#second" aria-labelledby="second"><i>&nbsp;</i></a> <span style="color:#ccc">|</span>
-
-  <footer><a href="#statement">הצהרת נגישות</a></footer>
+  <footer class="site-footer">
+    <div class="wrap footer-news">
+      <h2>עדכונים מהחנות</h2>
+      <form class="inline-form">
+        <label>כתובת מייל <input type="email" name="newsletter"></label>
+        <button class="btn">שלח</button>
+      </form>
+      <p>הפרטים ישמשו לפי <a href="privacy.html">מדיניות הפרטיות</a>.</p>
+    </div>
+    <div class="wrap footer-cols">
+      <div>
+        <a class="logo" href="#home">גב ישר</a>
+        <p>רהיטים לעבודה מהבית ומהמשרד. אולם תצוגה ומחסן בתל אביב.</p>
+      </div>
+      <div>
+        <h2>שירות לקוחות</h2>
+        <ul>
+          <li><a href="contact.html">צור קשר</a></li>
+          <li><a href="#shipping">משלוחים</a></li>
+          <li><a href="cancel.html">ביטול עסקה והחזרות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>מידע</h2>
+        <ul>
+          <li><a href="terms.html">תקנון האתר</a></li>
+          <li><a href="privacy.html">מדיניות הפרטיות</a></li>
+          <li><a href="#statement">הצהרת נגישות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>גב ישר בע"מ</h2>
+        <p>ח.פ. 512345678<br>רחוב הרצל 1, תל אביב<br>טלפון: 03-1234567</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <p>© 2026 גב ישר בע"מ</p>
+      <div class="social">
+        <a href="#instagram">אינסטגרם</a> <span style="color:#ccc">|</span>
+        <!-- קישור עם אייקון בלבד ושם נגיש -->
+        <a href="#home" aria-label="דף הבית"><i>&nbsp;</i></a>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

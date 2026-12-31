@@ -18,7 +18,8 @@ Chrome extension (Manifest V3) for a cyber law course project. It scans the open
 | `extension/popup.css` | Popup styles. Colors are CSS variables in `:root` |
 | `demo-site/<prefix>-bad.html` | One deliberate violation per check of that area (`a11y`, `privacy`, `spam`, `consumer`) |
 | `demo-site/<prefix>-good.html` | Valid version, plus edge cases that must not raise false alarms |
-| `demo-site/demo.css` | Shared look for the demo pages, loaded before each page's own `<style>` so the deliberate violations still win. No `:focus` rules and no low-contrast colors, so it never changes a check's result. The label bar comes from `data-demo` on `<body>` via `::before`, so checks don't see it as text |
+| `demo-site/demo.css` | Shared look for the demo pages: a made-up furniture store, "גב ישר", with a header, footer and product cards. Loaded before each page's own `<style>` so the deliberate violations still win, so it sets colors on elements or containers, never with a stronger selector on `p` or `a`. No `:focus` rules, no low-contrast colors and no removed underlines in paragraph links, so it never changes a check's result. The label bar comes from `data-demo` on `<body>` via `::before`, so checks don't see it as text |
+| `demo-site/img/` | SVG illustrations for the demo store (products, map, logos) |
 | `demo-site/run-checks.js` | Runs every check on its area's two demo pages. Area → prefix is the `PAGES` map |
 | `docs/LegalCheck-summary.md` | Hebrew summary for the course: every rule, real-site results, points to verify, and all sources. Its rule tables were generated from `rules.json`, so update it when rules change |
 | `docs/*.xlsx` | The commission's form, sheet "בדיקת נגישות לאינטרנט" |
@@ -137,7 +138,7 @@ Chrome blocks scanning on `chrome://` pages and the Chrome Web Store.
 
 ## Adding or changing a check
 
-1. Add a violation to the area's bad page, and a valid version with edge cases to its good page. For a new area, set `area` on its rules, create a new pair of pages and add them to `PAGES` in `run-checks.js`.
+1. Add a violation to the area's bad page, and a valid version with edge cases to its good page. Keep the header and footer of a bad page free of anything that would make its area pass: for example, `privacy-bad.html` has no privacy or terms link and no `#` links, because `#x` resolves to `privacy-bad.html#x` and `trackersPolicy` matches "privacy" in the URL. `consumer-bad.html` has no contact details, business number or cancellation link, and `a11y-bad.html` has no skip link, search or accessibility statement. For a new area, set `area` on its rules, create a new pair of pages and add them to `PAGES` in `run-checks.js`.
 2. In `rules.json`, set `check` and `partial`, and remove `manual`.
 3. Run the script and confirm that the new check fails.
 4. Add the function to `checks` in `runChecks`, returning `{ pass, detail }`. Run again until everything passes.

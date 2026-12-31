@@ -3,53 +3,122 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="demo.css">
-  <title>חנות לדוגמה – הרשמה</title>
+  <title>גב ישר | הרשמה לאתר</title>
   <style>
-    body { font-family: Arial; }
-    .fancy input { position: absolute; opacity: 0; }   /* תיבה מעוצבת: הקלט שקוף והתווית מוצגת */
+    /* תיבה מעוצבת: הקלט שקוף והתווית מוצגת, עם ריבוע שמצויר ב-CSS */
+    .fancy input { position: absolute; opacity: 0; }
+    .fancy label { position: relative; display: block; padding-inline-start: 30px; }
+    .fancy label::before { content: ""; position: absolute; inset-inline-start: 0; top: 3px; width: 16px; height: 16px; border: 2px solid #0B5E66; border-radius: 5px; background: #fff; }
+    .fancy label:has(input:checked)::before { background: #0B5E66; }
   </style>
 </head>
 <body data-demo="דף דמו של LegalCheck, תחום ספאם: גרסה תקינה, עם מקרי קצה" data-variant="good">
-  <main>
+  <div class="topbar">
+    <div class="wrap topbar-row">
+      <a href="#main">דלג לתוכן</a>
+      <p>משלוח חינם לכל הארץ בהזמנה מעל ₪500</p>
+      <a href="accessibility.html">הצהרת נגישות</a>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="a11y-good.html">גב ישר</a>
+      <nav class="main-nav" aria-label="קטגוריות">
+        <ul>
+          <li><a href="#chairs">כיסאות</a></li>
+          <li><a href="#desks">שולחנות</a></li>
+          <li><a href="#lighting">תאורה</a></li>
+          <li><a href="#storage">אחסון</a></li>
+        </ul>
+      </nav>
+      <form class="site-search" role="search"><label>חיפוש באתר <input type="search" name="q" placeholder="כיסא, שולחן, מנורה"></label></form>
+      <a class="cart" href="#cart">הסל שלי (0)</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><ol><li><a href="a11y-good.html">דף הבית</a></li><li>הרשמה</li></ol></nav>
     <h1>הרשמה לאתר</h1>
+    <p class="lead">עם חשבון באתר אפשר לעקוב אחרי ההזמנות, לשמור מוצרים למועדפים ולהזמין מהר יותר.</p>
 
-    <form action="register" method="post">
-      <p><label>שם מלא <input name="fullname"></label></p>
-      <p><label>דוא"ל <input type="email" name="email"></label></p>
-      <p><label>סיסמה <input type="password" name="password"></label></p>
+    <div class="two-col">
+      <div class="panel">
+        <form class="stack" action="register" method="post">
+          <label>שם מלא <input name="fullname"></label>
+          <label>דוא"ל <input type="email" name="email"></label>
+          <label>סיסמה <input type="password" name="password"></label>
 
-      <!-- ס1, ס2: הסכמה לדיוור נפרדת, לא מסומנת מראש ולא חובה -->
-      <p><label><input type="checkbox" name="ads"> אני רוצה לקבל עדכונים על מבצעים והטבות</label></p>
-      <!-- התקנון חובה, אבל בלי דיוור -->
-      <p><label><input type="checkbox" name="terms" required> קראתי את התקנון ואני מסכים לו</label></p>
+          <!-- ס1, ס2: הסכמה לדיוור נפרדת, לא מסומנת מראש ולא חובה -->
+          <label><input type="checkbox" name="ads"> אני רוצה לקבל עדכונים על מבצעים והטבות</label>
+          <!-- התקנון חובה, אבל בלי דיוור -->
+          <label><input type="checkbox" name="terms" required> קראתי את התקנון ואני מסכים לו</label>
 
-      <!-- מקרה קצה: תיבת דיוור שמזכירה את מדיניות הפרטיות, בלי הסכמה לתקנון -->
-      <p><label><input type="checkbox" name="sms"> אשמח לקבל מבצעים במסרון. אפשר להסיר את עצמך בכל עת, כמפורט במדיניות הפרטיות</label></p>
-      <!-- מקרה קצה: תיבה מסומנת מראש שאינה שיווקית -->
-      <p><label><input type="checkbox" name="remember" checked> זכור אותי במחשב הזה</label></p>
-      <!-- מקרה קצה: הודעה על ההזמנה עצמה היא לא פרסומת -->
-      <p><label><input type="checkbox" name="receipt" checked> שלחו לי אישור הזמנה במייל</label></p>
+          <!-- מקרה קצה: תיבת דיוור שמזכירה את מדיניות הפרטיות, בלי הסכמה לתקנון -->
+          <label><input type="checkbox" name="sms"> אשמח לקבל מבצעים במסרון. אפשר להסיר את עצמך בכל עת, כמפורט במדיניות הפרטיות</label>
+          <!-- מקרה קצה: תיבה מסומנת מראש שאינה שיווקית -->
+          <label><input type="checkbox" name="remember" checked> זכור אותי במחשב הזה</label>
+          <!-- מקרה קצה: הודעה על ההזמנה עצמה היא לא פרסומת -->
+          <label><input type="checkbox" name="receipt" checked> שלחו לי אישור הזמנה במייל</label>
 
-      <button>הרשמה</button>
-    </form>
+          <p class="note">הפרטים ישמשו לפי <a href="privacy.html">מדיניות הפרטיות</a>.</p>
+          <button>הרשמה</button>
+        </form>
+      </div>
 
-    <!-- מקרה קצה: תיבה מעוצבת, לא מסומנת. הקלט שקוף, אבל עדיין נבדק -->
-    <form action="club" method="post">
-      <h2>מועדון לקוחות</h2>
-      <p><label>טלפון <input type="tel" name="phone"></label></p>
-      <p class="fancy"><label><input type="checkbox" name="sms"> אשמח לקבל הטבות במסרון</label></p>
-      <button>הצטרפות</button>
-    </form>
+      <div class="panel">
+        <!-- מקרה קצה: תיבה מעוצבת, לא מסומנת. הקלט שקוף, אבל עדיין נבדק -->
+        <form class="stack" action="club" method="post">
+          <h2>מועדון לקוחות</h2>
+          <p>חברי המועדון מקבלים 10% הנחה קבועה ומשלוח חינם על כל הזמנה.</p>
+          <label>טלפון <input type="tel" name="phone"></label>
+          <p class="fancy"><label><input type="checkbox" name="sms"> אשמח לקבל הטבות במסרון</label></p>
+          <p class="note">הפרטים ישמשו לפי <a href="privacy.html">מדיניות הפרטיות</a>.</p>
+          <button>הצטרפות</button>
+        </form>
+      </div>
+    </div>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <!-- מקרה קצה: הרשמה לניוזלטר. המטרה של הטופס היא דיוור, אז ההרשמה עצמה היא ההסכמה -->
-    <form action="subscribe" method="post">
-      <label>דוא"ל <input type="email" name="newsletter"></label>
-      <button>הרשמה לניוזלטר</button>
-      <p>בהרשמה אני מאשר/ת קבלת דיוור פרסומי. אפשר להסיר את עצמך בכל עת.</p>
-    </form>
+    <div class="wrap footer-news">
+      <h2>ניוזלטר</h2>
+      <form action="subscribe" method="post">
+        <label>דוא"ל <input type="email" name="newsletter"></label>
+        <button>הרשמה לניוזלטר</button>
+        <p>בהרשמה אני מאשר/ת קבלת דיוור פרסומי. אפשר להסיר את עצמך בכל עת. <a href="privacy.html">מדיניות הפרטיות</a></p>
+      </form>
+    </div>
+    <div class="wrap footer-cols">
+      <div>
+        <a class="logo" href="a11y-good.html">גב ישר</a>
+        <p>רהיטים לעבודה מהבית ומהמשרד. אולם תצוגה ומחסן בתל אביב.</p>
+      </div>
+      <div>
+        <h2>שירות לקוחות</h2>
+        <ul>
+          <li><a href="privacy-good.html">צור קשר</a></li>
+          <li><a href="shipping.html">משלוחים</a></li>
+          <li><a href="cancel.html">ביטול עסקה והחזרות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>מידע</h2>
+        <ul>
+          <li><a href="terms.html">תקנון האתר</a></li>
+          <li><a href="privacy.html">מדיניות הפרטיות</a></li>
+          <li><a href="accessibility.html">הצהרת נגישות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>גב ישר בע"מ</h2>
+        <p>ח.פ. 512345678<br>רחוב הרצל 1, תל אביב<br>טלפון: 03-1234567</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom"><p>© 2026 גב ישר בע"מ</p></div>
   </footer>
 </body>
 </html>

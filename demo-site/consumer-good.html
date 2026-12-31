@@ -3,33 +3,147 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="demo.css">
-  <title>חנות לדוגמה – כיסא משרדי</title>
-  <style>body { font-family: Arial; }</style>
+  <title>גב ישר | כיסא משרדי ארגונומי</title>
 </head>
 <body data-demo="דף דמו של LegalCheck, תחום הגנת הצרכן: גרסה תקינה, עם מקרי קצה" data-variant="good">
-  <main>
-    <h1>כיסא משרדי ארגונומי</h1>
-    <p>כיסא עם משענת גב מתכווננת ומשענות יד.</p>
+  <div class="topbar">
+    <div class="wrap topbar-row">
+      <a href="#main">דלג לתוכן</a>
+      <p>משלוח חינם לכל הארץ בהזמנה מעל ₪500</p>
+      <a href="accessibility.html">הצהרת נגישות</a>
+    </div>
+  </div>
 
-    <!-- צ3: המחיר כולל מע"מ. "כולל מע"מ" לבד לא צריך להיחשב כהפרה -->
-    <p class="price">₪589 <small>המחיר כולל מע"מ</small></p>
-    <!-- מקרה קצה: באילת אין מע"מ, ומותר לכתוב זאת -->
-    <p>ללקוחות באילת: ₪503, ללא מע"מ, לפי חוק אזור סחר חופשי באילת.</p>
-    <button>הוספה לסל</button>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="logo" href="a11y-good.html">גב ישר</a>
+      <nav class="main-nav" aria-label="קטגוריות">
+        <ul>
+          <li><a href="#chairs">כיסאות</a></li>
+          <li><a href="#desks">שולחנות</a></li>
+          <li><a href="#lighting">תאורה</a></li>
+          <li><a href="#storage">אחסון</a></li>
+        </ul>
+      </nav>
+      <form class="site-search" role="search"><label>חיפוש באתר <input type="search" name="q" placeholder="כיסא, שולחן, מנורה"></label></form>
+      <a class="cart" href="#cart">הסל שלי (0)</a>
+    </div>
+  </header>
 
-    <h2>ביטול עסקה</h2>
-    <!-- צ4: מקרי קצה. זיכוי אחרי 14 יום מותר, ומוצר שיוצר בהזמנה אישית פטור מהחזרה -->
-    <p>אפשר לבטל את העסקה בתוך 14 יום מקבלת המוצר, ולקבל החזר כספי בניכוי דמי ביטול של 5% או 100 ₪, לפי הנמוך.</p>
-    <p>לאחר 14 יום אפשר לבצע החלפה או זיכוי בלבד.</p>
-    <p>כיסאות שיוצרו במיוחד לפי מידות הלקוח אינם ניתנים להחזרה.</p>
+  <main id="main" class="wrap">
+    <nav class="crumbs" aria-label="מיקום באתר"><ol><li><a href="a11y-good.html">דף הבית</a></li><li><a href="#chairs">כיסאות</a></li><li>כיסא משרדי ארגונומי</li></ol></nav>
+
+    <div class="product">
+      <div class="gallery">
+        <img src="img/chair.svg" width="400" height="300" alt="כיסא משרדי ארגונומי בצבע ירוק כהה, מבט מהצד">
+        <div class="thumbs">
+          <img src="img/chair.svg" width="400" height="300" alt="הכיסא מהצד">
+          <img src="img/desk.svg" width="400" height="300" alt="הכיסא ליד שולחן עבודה">
+        </div>
+      </div>
+
+      <div>
+        <h1>כיסא משרדי ארגונומי</h1>
+        <div role="img" aria-label="דירוג 4 מתוך 5, לפי 128 ביקורות" class="stars"></div>
+        <p>כיסא עם משענת גב מתכווננת, תמיכה לגב התחתון ומשענות יד שזזות לכל הכיוונים. מתאים לישיבה של יום עבודה שלם.</p>
+        <!-- צ3: המחיר כולל מע"מ. "כולל מע"מ" לבד לא צריך להיחשב כהפרה -->
+        <p class="price">₪589 <small>המחיר כולל מע"מ</small></p>
+        <!-- מקרה קצה: באילת אין מע"מ, ומותר לכתוב זאת -->
+        <p class="note">ללקוחות באילת: ₪503, ללא מע"מ, לפי חוק אזור סחר חופשי באילת.</p>
+        <fieldset>
+          <legend>צבע</legend>
+          <div class="swatches">
+            <label><input type="radio" name="color" checked> ירוק כהה</label>
+            <label><input type="radio" name="color"> פחם</label>
+            <label><input type="radio" name="color"> אפור בהיר</label>
+          </div>
+        </fieldset>
+        <div class="buy-row">
+          <label>כמות <input type="number" value="1" min="1"></label>
+          <button>הוספה לסל</button>
+        </div>
+        <ul class="perks">
+          <li>משלוח והרכבה בבית הלקוח</li>
+          <li>אחריות ל-5 שנים על המנגנון</li>
+          <li>14 יום לביטול העסקה, <a href="cancel.html">מדיניות ביטולים והחזרות</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <section class="section">
+      <h2>ביטול עסקה</h2>
+      <!-- צ4: מקרי קצה. זיכוי אחרי 14 יום מותר, ומוצר שיוצר בהזמנה אישית פטור מהחזרה -->
+      <p>אפשר לבטל את העסקה בתוך 14 יום מקבלת המוצר, ולקבל החזר כספי בניכוי דמי ביטול של 5% או 100 ₪, לפי הנמוך.</p>
+      <p>לאחר 14 יום אפשר לבצע החלפה או זיכוי בלבד.</p>
+      <p>כיסאות שיוצרו במיוחד לפי מידות הלקוח אינם ניתנים להחזרה.</p>
+    </section>
+
+    <section class="section">
+      <h2>מפרט</h2>
+      <dl class="specs">
+        <dt>גובה המושב</dt><dd>44 עד 54 ס"מ</dd>
+        <dt>משקל מרבי</dt><dd>120 ק"ג</dd>
+        <dt>ריפוד</dt><dd>רשת נושמת ובד</dd>
+        <dt>אחריות</dt><dd>5 שנים על המנגנון</dd>
+      </dl>
+    </section>
+
+    <section class="section">
+      <h2>אולי יתאים לכם גם</h2>
+      <div class="grid">
+        <article class="card">
+          <img src="img/desk.svg" width="400" height="300" alt="שולחן עבודה עם משטח עץ">
+          <h3>שולחן מתכוונן חשמלי</h3>
+          <p class="price">₪1,890</p>
+          <div class="card-actions"><button>הוספה לסל</button></div>
+        </article>
+        <article class="card">
+          <img src="img/lamp.svg" width="400" height="300" alt="מנורת שולחן עם זרוע מתקפלת">
+          <h3>מנורת שולחן פוקוס</h3>
+          <p class="price">₪249</p>
+          <div class="card-actions"><button>הוספה לסל</button></div>
+        </article>
+        <article class="card">
+          <img src="img/shelf.svg" width="400" height="300" alt="כוננית עץ עם ספרים">
+          <h3>כוננית אלון</h3>
+          <p class="price">₪690</p>
+          <div class="card-actions"><button>הוספה לסל</button></div>
+        </article>
+      </div>
+    </section>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <!-- צ1: פרטי העוסק ודרכי התקשרות. צ2: קישור למדיניות הביטול -->
-    <p>חנות לדוגמה בע"מ, ח.פ. 512345678, רחוב הרצל 1, תל אביב. טלפון: 03-1234567</p>
-    <a href="terms.html">תקנון האתר</a>
-    <a href="cancel.html">מדיניות ביטולים והחזרות</a>
+    <div class="wrap footer-cols">
+      <div>
+        <a class="logo" href="a11y-good.html">גב ישר</a>
+        <p>רהיטים לעבודה מהבית ומהמשרד. אולם תצוגה ומחסן בתל אביב.</p>
+      </div>
+      <div>
+        <h2>שירות לקוחות</h2>
+        <ul>
+          <li><a href="privacy-good.html">צור קשר</a></li>
+          <li><a href="shipping.html">משלוחים</a></li>
+          <li><a href="cancel.html">ביטול עסקה והחזרות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>מידע</h2>
+        <ul>
+          <li><a href="terms.html">תקנון האתר</a></li>
+          <li><a href="privacy.html">מדיניות הפרטיות</a></li>
+          <li><a href="accessibility.html">הצהרת נגישות</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>גב ישר בע"מ</h2>
+        <p>ח.פ. 512345678<br>רחוב הרצל 1, תל אביב<br>טלפון: 03-1234567</p>
+      </div>
+    </div>
+    <div class="wrap footer-bottom"><p>© 2026 גב ישר בע"מ</p></div>
   </footer>
 </body>
 </html>
